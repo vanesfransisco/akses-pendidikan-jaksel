@@ -1,0 +1,3319 @@
+<!doctype html>
+<html lang="id">
+
+<head>
+
+    <meta charset="utf-8">
+
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+
+    <meta
+        name="viewport"
+        content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
+
+    <meta name="mobile-web-app-capable" content="yes">
+
+    <meta name="apple-mobile-web-app-capable" content="yes">
+
+
+
+    <script>
+    (function () {
+        var missing = [];
+        var finished = false;
+        function hideLoader() {
+            var el = document.getElementById('loading-screen');
+            if (el) { el.classList.add('hide'); el.style.display = 'none'; }
+        }
+        function checkMap() {
+            var ok = typeof map !== 'undefined' && map && typeof map.getView === 'function';
+            var notice = document.getElementById('map-startup-notice');
+            if (!notice) return;
+            if (ok && !missing.length) { notice.hidden = true; return; }
+            notice.hidden = false;
+            notice.textContent = (ok ? 'Sebagian file pendukung gagal dimuat.' : 'Peta belum berhasil dimuat.') +
+                ' Pastikan HTML berada satu folder dengan resources, layers, dan styles.' +
+                (missing.length ? ' File gagal: ' + missing.slice(0,4).join(', ') : ' Tekan F12, buka Console untuk melihat kesalahan.');
+        }
+        window.addEventListener('error', function (e) {
+            var t = e.target;
+            if (t && (t.tagName === 'SCRIPT' || t.tagName === 'LINK')) {
+                var src = t.getAttribute('src') || t.getAttribute('href');
+                if (src && /^(\.\/)?(resources|layers|styles)\//.test(src)) missing.push(src);
+            }
+        }, true);
+        document.addEventListener('DOMContentLoaded', function () {
+            finished = true; hideLoader(); checkMap();
+        });
+        window.addEventListener('load', function () { hideLoader(); checkMap(); });
+        setTimeout(function () { hideLoader(); if (finished) checkMap(); }, 3000);
+    })();
+    </script>
+    <style>
+      #map-startup-notice { position: fixed; top: 78px; left: 50%; transform: translateX(-50%); width: min(600px, 90vw); z-index: 10001; background: #fff4d8; color: #684500; padding: 12px 16px; border: 1px solid #e2b55e; border-radius: 8px; font: 13px/1.5 Arial,sans-serif; box-shadow: 0 4px 15px #0002; }
+      #map-startup-notice[hidden] { display:none; }
+      /* Loading tidak boleh menghalangi interaksi, bahkan bila jaringan lambat. */
+      #loading-screen { pointer-events: none !important; animation: startupFallback 0.3s 3s forwards; }
+      @keyframes startupFallback { to { opacity: 0; visibility: hidden; } }
+    </style>
+
+    <!-- =========================================================
+         QGIS2WEB CSS
+    ========================================================== -->
+
+    <link rel="stylesheet" href="./resources/ol.css">
+
+    <link rel="stylesheet" href="resources/fontawesome-all.min.css">
+
+    <link
+        rel="stylesheet"
+        href="resources/photon-geocoder-autocomplete.min.css">
+
+    <link
+        rel="stylesheet"
+        href="./resources/ol-layerswitcher.css">
+
+    <link
+        rel="stylesheet"
+        href="./resources/qgis2web.css">
+
+
+    <title>Jaksel Connect | Sekolah &amp; Transportasi Rel</title>
+
+    <link rel="icon" type="image/webp" href="data:image/webp;base64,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">
+
+    <style>
+
+        /* =========================================================
+           1. GLOBAL
+        ========================================================== */
+
+        * {
+            box-sizing: border-box;
+        }
+
+
+        html,
+        body {
+
+            width: 100%;
+            height: 100%;
+
+            padding: 0;
+            margin: 0;
+
+            font-family:
+                "Segoe UI",
+                Arial,
+                sans-serif;
+
+            background-color: #eef3f7;
+
+            overflow: hidden;
+
+        }
+
+
+        :root {
+
+            --navy: #071a2e;
+
+            --navy-light: #0d2b49;
+
+            --blue: #0077b6;
+
+            --cyan: #00b4d8;
+
+            --light-blue: #90e0ef;
+
+            --white: #ffffff;
+
+            --text-dark: #263849;
+
+            --shadow:
+                0 8px 28px rgba(0,0,0,0.18);
+
+        }
+
+
+
+        /* =========================================================
+           2. HEADER
+        ========================================================== */
+
+        header {
+
+            height: 72px;
+
+            position: relative;
+
+            z-index: 1000;
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: space-between;
+
+            padding: 0 24px;
+
+
+            background:
+
+                linear-gradient(
+
+                    120deg,
+
+                    #06182a 0%,
+
+                    #073b66 55%,
+
+                    #0077b6 100%
+
+                );
+
+
+            box-shadow:
+
+                0 4px 18px
+                rgba(0,0,0,0.28);
+
+        }
+
+
+        .header-left {
+
+            display: flex;
+
+            align-items: center;
+
+            gap: 14px;
+
+        }
+
+
+        .header-logo {
+
+            width: 48px;
+
+            height: 48px;
+
+            object-fit: contain;
+
+
+            background:
+
+                rgba(255,255,255,0.97);
+
+
+            border-radius: 50%;
+
+            padding: 5px;
+
+
+            box-shadow:
+
+                0 2px 10px
+                rgba(0,0,0,0.25);
+
+        }
+
+
+        .header-title {
+
+            display: flex;
+
+            flex-direction: column;
+
+        }
+
+
+        .header-title h1 {
+
+            margin: 0;
+
+            color: white;
+
+            font-size: 23px;
+
+            font-weight: 700;
+
+            letter-spacing: 0.2px;
+
+        }
+
+
+        .header-title span {
+
+            margin-top: 3px;
+
+            color: #bde9f6;
+
+            font-size: 12px;
+
+            letter-spacing: 0.6px;
+
+        }
+
+
+        .header-badge {
+
+            background:
+
+                rgba(255,255,255,0.12);
+
+            color: white;
+
+
+            border:
+
+                1px solid
+                rgba(255,255,255,0.24);
+
+
+            border-radius: 20px;
+
+
+            padding:
+
+                8px 15px;
+
+
+            font-size: 12px;
+
+
+            backdrop-filter:
+
+                blur(8px);
+
+        }
+
+
+
+        /* =========================================================
+           3. MAP
+        ========================================================== */
+
+        #map {
+
+            position: absolute;
+
+            top: 72px;
+
+            bottom: 0;
+
+            left: 0;
+
+            right: 0;
+
+
+            width: 100%;
+
+        }
+
+
+
+        /* =========================================================
+           4. OPENLAYERS BUTTON
+           
+           Penting:
+           hanya tombol yang diberi warna putih,
+           bukan seluruh .ol-control.
+           
+           Ini supaya tulisan legend tidak menjadi putih.
+        ========================================================== */
+
+        .ol-control {
+
+            background: transparent !important;
+
+            padding: 0 !important;
+
+        }
+
+
+        .ol-control button {
+
+            background:
+
+                rgba(7,26,46,0.94) !important;
+
+
+            color: white !important;
+
+
+            border:
+
+                none !important;
+
+
+            border-radius:
+
+                8px !important;
+
+
+            box-shadow:
+
+                0 4px 12px
+                rgba(0,0,0,0.2);
+
+
+            transition:
+
+                all 0.2s ease;
+
+        }
+
+
+        .ol-control button:hover {
+
+            background:
+
+                #0077b6 !important;
+
+
+            transform:
+
+                translateY(-1px);
+
+        }
+
+
+
+        /* =========================================================
+           5. DEFAULT ZOOM
+        ========================================================== */
+
+        .ol-zoom {
+
+            top: 18px !important;
+
+            left: 18px !important;
+
+        }
+
+
+        .ol-zoom button {
+
+            width: 38px !important;
+
+            height: 38px !important;
+
+            margin-bottom: 5px !important;
+
+            font-size: 21px !important;
+
+        }
+
+
+
+        /* =========================================================
+           6. LAYER SWITCHER / LEGEND
+        ========================================================== */
+
+        .layer-switcher {
+
+            top: 18px !important;
+
+            right: 18px !important;
+
+        }
+
+
+        .layer-switcher button {
+
+            width: 42px !important;
+
+            height: 42px !important;
+
+
+            background:
+
+                #071a2e !important;
+
+
+            color:
+
+                white !important;
+
+
+            border-radius:
+
+                10px !important;
+
+
+            border:
+
+                none !important;
+
+
+            box-shadow:
+
+                0 4px 15px
+                rgba(0,0,0,0.2);
+
+
+            transition:
+
+                0.2s ease;
+
+        }
+
+
+        .layer-switcher button:hover {
+
+            background:
+
+                #0077b6 !important;
+
+        }
+
+
+
+        /* Panel Legend */
+
+        .layer-switcher .panel {
+
+            margin-top:
+
+                8px !important;
+
+
+            background:
+
+                rgba(255,255,255,0.97) !important;
+
+
+            color:
+
+                #263849 !important;
+
+
+            border:
+
+                none !important;
+
+
+            border-radius:
+
+                14px !important;
+
+
+            padding:
+
+                15px !important;
+
+
+            box-shadow:
+
+                0 8px 28px
+                rgba(0,0,0,0.18) !important;
+
+
+            max-height:
+
+                500px !important;
+
+
+            overflow-y:
+
+                auto !important;
+
+
+            backdrop-filter:
+
+                blur(12px);
+
+        }
+
+
+
+        /* Nama Layer */
+
+        .layer-switcher .panel label {
+
+            color:
+
+                #263849 !important;
+
+
+            font-family:
+
+                "Segoe UI",
+                Arial,
+                sans-serif !important;
+
+
+            font-size:
+
+                13px !important;
+
+
+            font-weight:
+
+                500 !important;
+
+
+            cursor:
+
+                pointer !important;
+
+        }
+
+
+
+        /* Semua tulisan */
+
+        .layer-switcher .panel span,
+
+        .layer-switcher .panel li {
+
+            color:
+
+                #263849 !important;
+
+        }
+
+
+
+        .layer-switcher .panel ul {
+
+            padding-left:
+
+                7px !important;
+
+        }
+
+
+
+        .layer-switcher .panel li {
+
+            margin:
+
+                6px 0 !important;
+
+
+            border-radius:
+
+                6px;
+
+        }
+
+
+
+        .layer-switcher .panel li:hover {
+
+            background:
+
+                #edf7fb !important;
+
+        }
+
+
+
+        /* Checkbox */
+
+        .layer-switcher input[type="checkbox"] {
+
+            accent-color:
+
+                #0077b6;
+
+            cursor:
+
+                pointer;
+
+        }
+
+
+
+        /* Radio */
+
+        .layer-switcher input[type="radio"] {
+
+            accent-color:
+
+                #0077b6;
+
+            cursor:
+
+                pointer;
+
+        }
+
+
+
+        /* =========================================================
+           7. POPUP
+        ========================================================== */
+
+        .ol-popup {
+
+            background:
+
+                rgba(255,255,255,0.97)
+                !important;
+
+
+            border:
+
+                none !important;
+
+
+            border-radius:
+
+                14px !important;
+
+
+            box-shadow:
+
+                0 8px 30px
+                rgba(0,0,0,0.22)
+                !important;
+
+
+            padding:
+
+                18px !important;
+
+
+            min-width:
+
+                280px;
+
+
+            backdrop-filter:
+
+                blur(8px);
+
+        }
+
+
+        .ol-popup:after {
+
+            border-top-color:
+
+                white !important;
+
+        }
+
+
+        .ol-popup-closer {
+
+            color:
+
+                #cc3344 !important;
+
+
+            font-weight:
+
+                bold;
+
+        }
+
+
+        #popup-content {
+
+            font-size:
+
+                13px;
+
+
+            line-height:
+
+                1.55;
+
+
+            color:
+
+                #263849;
+
+        }
+
+
+        #popup-content table {
+
+            width:
+
+                100%;
+
+
+            border-collapse:
+
+                collapse;
+
+        }
+
+
+        #popup-content td {
+
+            padding:
+
+                5px 6px;
+
+
+            border-bottom:
+
+                1px solid #e8edf2;
+
+        }
+
+
+
+        /* =========================================================
+           8. INFORMATION PANEL
+        ========================================================== */
+
+        .info-panel {
+
+            position:
+
+                absolute;
+
+
+            top:
+
+                94px;
+
+
+            left:
+
+                78px;
+
+
+            z-index:
+
+                800;
+
+
+            width:
+
+                285px;
+
+
+            background:
+
+                rgba(255,255,255,0.93);
+
+
+            backdrop-filter:
+
+                blur(12px);
+
+
+            border-radius:
+
+                14px;
+
+
+            box-shadow:
+
+                var(--shadow);
+
+
+            overflow:
+
+                hidden;
+
+
+            transition:
+
+                opacity 0.25s ease,
+                transform 0.25s ease;
+
+        }
+
+
+        .info-panel.hidden {
+
+            opacity:
+
+                0;
+
+
+            transform:
+
+                translateX(-25px);
+
+
+            pointer-events:
+
+                none;
+
+        }
+
+
+        .info-panel-header {
+
+            background:
+
+                linear-gradient(
+
+                    120deg,
+
+                    #071a2e,
+
+                    #0077b6
+
+                );
+
+
+            color:
+
+                white;
+
+
+            padding:
+
+                14px 17px;
+
+
+            display:
+
+                flex;
+
+
+            align-items:
+
+                center;
+
+
+            justify-content:
+
+                space-between;
+
+        }
+
+
+        .info-panel-header h3 {
+
+            margin:
+
+                0;
+
+
+            font-size:
+
+                14px;
+
+        }
+
+
+        .info-panel-close {
+
+            border:
+
+                none;
+
+
+            background:
+
+                transparent;
+
+
+            color:
+
+                white;
+
+
+            font-size:
+
+                18px;
+
+
+            cursor:
+
+                pointer;
+
+        }
+
+
+        .info-panel-body {
+
+            padding:
+
+                16px;
+
+
+            color:
+
+                #35495d;
+
+
+            font-size:
+
+                12px;
+
+
+            line-height:
+
+                1.6;
+
+        }
+
+
+        .info-description {
+
+            margin-top:
+
+                0;
+
+        }
+
+
+
+        /* =========================================================
+           9. INFORMATION CATEGORY
+        ========================================================== */
+
+        .data-category {
+
+            display:
+
+                flex;
+
+
+            align-items:
+
+                center;
+
+
+            margin-top:
+
+                10px;
+
+
+            padding:
+
+                8px 10px;
+
+
+            border-radius:
+
+                8px;
+
+
+            background:
+
+                #f5f8fb;
+
+
+            transition:
+
+                0.2s ease;
+
+        }
+
+
+        .data-category:hover {
+
+            background:
+
+                #eaf5fa;
+
+
+            transform:
+
+                translateX(3px);
+
+        }
+
+
+        .legend-symbol {
+
+            width:
+
+                13px;
+
+
+            height:
+
+                13px;
+
+
+            border-radius:
+
+                50%;
+
+
+            margin-right:
+
+                10px;
+
+
+            flex-shrink:
+
+                0;
+
+        }
+
+
+        .symbol-school {
+
+            background:
+
+                #ef476f;
+
+        }
+
+
+        .symbol-transit {
+
+            background:
+
+                #06d6a0;
+
+        }
+
+
+        .symbol-admin {
+
+            background:
+
+                #118ab2;
+
+        }
+
+
+        .symbol-rail {
+
+            background:
+
+                #8338ec;
+
+        }
+
+
+
+        /* =========================================================
+           10. FLOATING TOOLBAR
+        ========================================================== */
+
+        .map-toolbar {
+
+            position:
+
+                absolute;
+
+
+            right:
+
+                18px;
+
+
+            top:
+
+                145px;
+
+
+            z-index:
+
+                850;
+
+
+            display:
+
+                flex;
+
+
+            flex-direction:
+
+                column;
+
+
+            gap:
+
+                8px;
+
+        }
+
+
+        .map-button {
+
+            position:
+
+                relative;
+
+
+            width:
+
+                42px;
+
+
+            height:
+
+                42px;
+
+
+            border:
+
+                none;
+
+
+            border-radius:
+
+                10px;
+
+
+            background:
+
+                rgba(7,26,46,0.94);
+
+
+            color:
+
+                white;
+
+
+            box-shadow:
+
+                0 4px 15px
+                rgba(0,0,0,0.2);
+
+
+            cursor:
+
+                pointer;
+
+
+            display:
+
+                flex;
+
+
+            align-items:
+
+                center;
+
+
+            justify-content:
+
+                center;
+
+
+            font-size:
+
+                16px;
+
+
+            transition:
+
+                all 0.2s ease;
+
+        }
+
+
+        .map-button:hover {
+
+            background:
+
+                #0077b6;
+
+
+            transform:
+
+                translateY(-2px);
+
+        }
+
+
+
+        /* Tooltip */
+
+        .map-button .tooltip {
+
+            position:
+
+                absolute;
+
+
+            right:
+
+                52px;
+
+
+            padding:
+
+                6px 9px;
+
+
+            white-space:
+
+                nowrap;
+
+
+            background:
+
+                #071a2e;
+
+
+            color:
+
+                white;
+
+
+            border-radius:
+
+                5px;
+
+
+            font-size:
+
+                11px;
+
+
+            opacity:
+
+                0;
+
+
+            pointer-events:
+
+                none;
+
+
+            transition:
+
+                opacity 0.2s ease;
+
+        }
+
+
+        .map-button:hover .tooltip {
+
+            opacity:
+
+                1;
+
+        }
+
+
+
+        /* =========================================================
+           11. SOURCE PANEL
+        ========================================================== */
+
+        .source-panel {
+
+            position:
+
+                absolute;
+
+
+            bottom:
+
+                20px;
+
+
+            left:
+
+                20px;
+
+
+            z-index:
+
+                800;
+
+
+            width:
+
+                310px;
+
+
+            background:
+
+                rgba(255,255,255,0.94);
+
+
+            border-radius:
+
+                12px;
+
+
+            box-shadow:
+
+                0 5px 20px
+                rgba(0,0,0,0.18);
+
+
+            backdrop-filter:
+
+                blur(10px);
+
+
+            overflow:
+
+                hidden;
+
+        }
+
+
+        .source-title {
+
+            padding:
+
+                9px 13px;
+
+
+            background:
+
+                #071a2e;
+
+
+            color:
+
+                white;
+
+
+            font-size:
+
+                12px;
+
+
+            font-weight:
+
+                600;
+
+
+            cursor:
+
+                pointer;
+
+
+            display:
+
+                flex;
+
+
+            align-items:
+
+                center;
+
+
+            justify-content:
+
+                space-between;
+
+        }
+
+
+        .source-content {
+
+            padding:
+
+                10px 13px;
+
+
+            font-size:
+
+                11px;
+
+
+            color:
+
+                #405366;
+
+
+            line-height:
+
+                1.7;
+
+
+            max-height:
+
+                160px;
+
+
+            transition:
+
+                all 0.3s ease;
+
+        }
+
+
+        .source-content.closed {
+
+            max-height:
+
+                0;
+
+
+            padding-top:
+
+                0;
+
+
+            padding-bottom:
+
+                0;
+
+
+            opacity:
+
+                0;
+
+        }
+
+
+
+        /* =========================================================
+           12. NORTH ARROW
+        ========================================================== */
+
+        .north-arrow-container {
+
+            position:
+
+                absolute;
+
+
+            right:
+
+                20px;
+
+
+            bottom:
+
+                80px;
+
+
+            z-index:
+
+                700;
+
+
+            width:
+
+                66px;
+
+
+            height:
+
+                66px;
+
+
+            background:
+
+                rgba(255,255,255,0.91);
+
+
+            border-radius:
+
+                50%;
+
+
+            box-shadow:
+
+                0 5px 20px
+                rgba(0,0,0,0.16);
+
+
+            display:
+
+                flex;
+
+
+            align-items:
+
+                center;
+
+
+            justify-content:
+
+                center;
+
+
+            backdrop-filter:
+
+                blur(8px);
+
+        }
+
+
+        .north-arrow {
+
+            width:
+
+                52px;
+
+
+            height:
+
+                52px;
+
+
+            object-fit:
+
+                contain;
+
+        }
+
+
+
+        /* =========================================================
+           13. COORDINATE
+        ========================================================== */
+
+        .coordinate-box {
+
+            position:
+
+                absolute;
+
+
+            bottom:
+
+                20px;
+
+
+            right:
+
+                20px;
+
+
+            z-index:
+
+                800;
+
+
+            min-width:
+
+                190px;
+
+
+            padding:
+
+                8px 11px;
+
+
+            background:
+
+                rgba(7,26,46,0.90);
+
+
+            color:
+
+                white;
+
+
+            border-radius:
+
+                7px;
+
+
+            font-family:
+
+                Consolas,
+                monospace;
+
+
+            font-size:
+
+                11px;
+
+
+            box-shadow:
+
+                0 4px 15px
+                rgba(0,0,0,0.18);
+
+
+            text-align:
+
+                center;
+
+        }
+
+
+
+        /* =========================================================
+           14. SCALE
+        ========================================================== */
+
+        .ol-scale-line {
+
+            left:
+
+                345px !important;
+
+
+            bottom:
+
+                20px !important;
+
+
+            background:
+
+                rgba(7,26,46,0.85)
+                !important;
+
+
+            border-radius:
+
+                5px !important;
+
+
+            padding:
+
+                4px !important;
+
+        }
+
+
+
+        /* =========================================================
+           15. LOADING SCREEN
+        ========================================================== */
+
+        #loading-screen {
+
+            position:
+
+                fixed;
+
+
+            z-index:
+
+                99999;
+
+
+            inset:
+
+                0;
+
+
+            background:
+
+                linear-gradient(
+
+                    135deg,
+
+                    #06182a,
+
+                    #074d80
+
+                );
+
+
+            display:
+
+                flex;
+
+
+            flex-direction:
+
+                column;
+
+
+            align-items:
+
+                center;
+
+
+            justify-content:
+
+                center;
+
+
+            color:
+
+                white;
+
+
+            transition:
+
+                opacity 0.5s ease;
+
+        }
+
+
+        #loading-screen.hide {
+
+            opacity:
+
+                0;
+
+
+            pointer-events:
+
+                none;
+
+        }
+
+
+        .loader {
+
+            width:
+
+                48px;
+
+
+            height:
+
+                48px;
+
+
+            border:
+
+                4px solid
+                rgba(255,255,255,0.25);
+
+
+            border-top-color:
+
+                #00c8ef;
+
+
+            border-radius:
+
+                50%;
+
+
+            animation:
+
+                spin 0.9s
+                linear infinite;
+
+        }
+
+
+        #loading-screen p {
+
+            font-size:
+
+                13px;
+
+
+            letter-spacing:
+
+                1px;
+
+
+            margin-top:
+
+                15px;
+
+        }
+
+
+        @keyframes spin {
+
+            to {
+
+                transform:
+
+                    rotate(360deg);
+
+            }
+
+        }
+
+
+
+        /* =========================================================
+           16. RESPONSIVE
+        ========================================================== */
+
+        @media(max-width: 700px) {
+
+            header {
+
+                height:
+
+                    62px;
+
+
+                padding:
+
+                    0 12px;
+
+            }
+
+
+            #map {
+
+                top:
+
+                    62px;
+
+            }
+
+
+            .header-logo {
+
+                width:
+
+                    38px;
+
+
+                height:
+
+                    38px;
+
+            }
+
+
+            .header-title h1 {
+
+                font-size:
+
+                    15px;
+
+            }
+
+
+            .header-title span {
+
+                font-size:
+
+                    9px;
+
+            }
+
+
+            .header-badge {
+
+                display:
+
+                    none;
+
+            }
+
+
+            .info-panel {
+
+                width:
+
+                    245px;
+
+
+                top:
+
+                    77px;
+
+
+                left:
+
+                    60px;
+
+            }
+
+
+            .source-panel {
+
+                width:
+
+                    240px;
+
+            }
+
+
+            .north-arrow-container {
+
+                width:
+
+                    55px;
+
+
+                height:
+
+                    55px;
+
+            }
+
+
+            .north-arrow {
+
+                width:
+
+                    43px;
+
+            }
+
+
+            .coordinate-box {
+
+                display:
+
+                    none;
+
+            }
+
+
+            .ol-scale-line {
+
+                left:
+
+                    260px !important;
+
+            }
+
+        }
+
+    
+        /* 17. WIDGET TAMBAHAN: SEARCH, BASEMAP, BUFFER */
+        .wg-tools { position:absolute; z-index:900; left:50%; bottom:65px;
+            transform:translateX(-50%); display:flex; gap:7px; padding:6px;
+            background:rgba(255,255,255,.96); border-radius:13px; box-shadow:var(--shadow); }
+        .wg-tools button { border:0; border-radius:8px; padding:10px 12px;
+            background:#071a2e; color:#fff; font:600 12px "Segoe UI",Arial,sans-serif;
+            cursor:pointer; white-space:nowrap; }
+        .wg-tools button:hover,.wg-tools button[aria-expanded="true"] { background:#0077b6; }
+        .wg-panel { position:absolute; left:50%; bottom:123px; transform:translateX(-50%);
+            z-index:901; width:min(360px,calc(100% - 24px)); max-height: min(440px,55vh);
+            overflow:auto; background:#fff; color:#263849; border-radius:14px;
+            box-shadow:var(--shadow); font-size:13px; }
+        .wg-panel[hidden],.wg-section[hidden] { display:none !important; }
+        .wg-heading { position:sticky; top:0; background:linear-gradient(120deg,#071a2e,#0077b6);
+            color:white; padding:12px 15px; display:flex; align-items:center; justify-content:space-between; z-index:1; }
+        .wg-heading button { background:transparent; color:white; border:0; cursor:pointer; font-size:20px; }
+        .wg-section { padding:14px; }
+        .wg-section label { display:block; font-weight:600; margin:0 0 5px; }
+        .wg-section input,.wg-section select { width:100%; border:1px solid #c8d5df; border-radius:7px;
+            padding:9px; margin:0 0 10px; font:inherit; color:#263849; background:white; }
+        .wg-section button { font:inherit; cursor:pointer; border:1px solid #c8d5df; color:#263849;
+            background:#f5f8fb; padding:9px 10px; border-radius:7px; }
+        .wg-section button:hover,.wg-section button[aria-pressed="true"] { background:#e1f2fa; border-color:#0077b6; }
+        .wg-section .wg-primary { background:#0077b6; color:white; border-color:#0077b6; }
+        .wg-section .wg-primary:hover { background:#075986; }
+        .wg-actions { display:flex; flex-wrap:wrap; gap:7px; margin:0 0 10px; }
+        .wg-results { display:grid; gap:5px; max-height:175px; overflow:auto; }
+        .wg-results button { text-align:left; width:100%; }
+        .wg-results small { display:block; color:#536779; margin-top:3px; }
+        .wg-note { color:#52677b; font-size:11px; line-height:1.5; margin:8px 0; }
+        .wg-status { font-size:12px; line-height:1.5; margin:8px 0; }
+        .wg-basemaps { display:grid; grid-template-columns:1fr; gap:7px; }
+        .wg-basemaps button { display:flex; gap:10px; align-items:center; text-align:left; }
+        .wg-swatch { display:block; width:36px; height:28px; border-radius:5px; flex:none; border:1px solid #c8d5df; }
+        .wg-swatch.gray { background:repeating-linear-gradient(40deg,#ddd 0 8px,#fafafa 8px 11px); }
+        .wg-swatch.osm { background:repeating-linear-gradient(45deg,#b9d9ac 0 8px,#f5e5ba 8px 15px,#fff 15px 18px); }
+        .wg-swatch.sat { background:repeating-linear-gradient(35deg,#486747 0 7px,#8d9070 7px 11px,#b3ada0 11px 15px); }
+        .wg-summary { background:#eaf5fa; padding:10px; border-radius:8px; margin:8px 0; }
+        @media(max-width:700px) {
+            .wg-tools { bottom:155px; } .wg-panel { bottom:213px; max-height:42vh; }
+            .wg-tools button { padding:8px; font-size:11px; }
+        }
+
+    </style>
+
+
+<style>
+:root{--navy:#122640;--shadow:0 8px 26px #08172b35;--header-h:72px}
+body{background:#243745;color:#182b43}
+header.pro-header{height:var(--header-h);padding:0 20px;background:linear-gradient(110deg,#102641,#1c3559);border-bottom:3px solid #48b8d1;display:grid;grid-template-columns:190px 1fr auto;gap:12px}
+.brand{display:flex;align-items:center;gap:11px;color:#fff}.brand-logo{width:46px;height:46px;display:block;object-fit:contain;background:#fff;border:2px solid #f1c40f;border-radius:10px;padding:2px;box-shadow:0 3px 10px rgba(0,0,0,.22)}.brand strong{font-size:15px;letter-spacing:1.4px}.brand small{display:block;color:#b7c9dd;font-size:11px;margin-top:3px}
+.pro-title{text-align:center;color:white}.pro-title h1{font-size:clamp(15px,1.6vw,23px);margin:0;line-height:1.2}.pro-title p{font-size:10px;letter-spacing:1.7px;color:#bed9eb;margin:6px 0 0}
+.pro-kpis{display:flex;gap:7px}.pro-kpis>div{display:flex;gap:6px;align-items:center;border:1px solid #ffffff28;border-radius:24px;padding:8px 10px;color:#e9f3ff;background:#ffffff0e;font-size:11px;white-space:nowrap}.pro-kpis b{font-size:15px}.dot{width:9px;height:9px;border:1px solid #fff;border-radius:50%}.pink{background:#ef476f}.teal{background:#15b69a}.gold{background:#efb348}
+#map{top:var(--header-h);height:auto!important;bottom:0;left:0;right:0}
+.pro-panel{position:absolute;right:15px;top:calc(var(--header-h) + 15px);bottom:78px;width:310px;z-index:910;border-radius:15px;background:#fff;box-shadow:var(--shadow);border:1px solid #cbd7e4;display:flex;flex-direction:column;overflow:hidden}
+.pro-panel[hidden]{display:none}.pro-panel-head{background:linear-gradient(115deg,#152b47,#29486e);color:white;display:flex;align-items:center;justify-content:space-between;padding:15px 16px;flex:none}.pro-panel-head strong{font-size:13px;letter-spacing:.6px}.pro-panel-head small{display:block;color:#d0deed;margin-top:5px;font-size:11px}.pro-panel-head button{border:0;background:#ffffff22;color:white;border-radius:7px;font-size:22px;width:30px;height:30px;cursor:pointer}
+.pro-panel-body{overflow:auto;min-height:0;padding:12px}.pro-muted{font-size:11px;color:#62748a;line-height:1.45;margin:0 0 10px}
+.pro-layer-card{background:#f3f6fa;border:1px solid #d9e2ed;border-radius:10px;padding:10px;margin:0 0 8px}.pro-layer-row{display:flex;align-items:center;gap:7px}.pro-layer-row label{flex:1;display:flex;align-items:center;gap:7px;font-weight:600;font-size:12px;cursor:pointer}.pro-layer-row input{accent-color:#2869bc;width:15px;height:15px;margin:0}.pro-layer-row button{border:1px solid #d4e0eb;border-radius:5px;background:#fff;color:#345573;cursor:pointer;padding:2px 6px}.pro-layer-row button:disabled{opacity:.35;cursor:default}.pro-legend{padding:7px 0 2px 22px;font-size:11px;color:#53647b;line-height:1.55}.pro-legend img{vertical-align:middle;max-width:24px;max-height:18px;margin-right:4px}.pro-opacity{display:flex;align-items:center;gap:7px;font-size:10px;color:#62748a;padding:6px 0 0 22px}.pro-opacity input{min-width:0;flex:1;accent-color:#2869bc}.pro-opacity span{width:30px;text-align:right}.pro-basemap{border-top:1px solid #d9e2ed;padding:12px 0 2px;font-size:11px;letter-spacing:.5px}.pro-base-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.pro-base-grid button{border:1px solid #ccd9e7;background:#f5f7fa;color:#29415c;border-radius:8px;padding:8px 2px;cursor:pointer}.pro-base-grid button.active{color:white;background:#235993;border-color:#235993}
+.layer-switcher{display:none!important}
+.map-toolbar.pro-left{left:15px;right:auto;top:auto;bottom:100px;gap:7px}.map-button{width:40px;height:40px;background:#183653!important;border:1px solid #ffffff42}.map-button:hover{background:#2869a8!important}
+.info-panel{left:64px!important;top:calc(var(--header-h) + 16px)!important;z-index:925;width:min(300px,calc(100vw - 85px))}.info-panel.hidden{display:none!important}
+.source-panel{bottom:15px;left:15px;width:230px;z-index:905}.source-content{background:#fff}
+.north-arrow-container{right:335px;bottom:80px;width:48px;height:48px;pointer-events:none}.north-arrow{width:38px;height:38px}
+.coordinate-box{right:15px;bottom:43px;min-width:0;font-size:10px;padding:7px 9px}
+.wg-tools{bottom:43px;left:calc((100% - 310px)/2);padding:6px;border:1px solid #d9e2ed;gap:5px;z-index:920}.wg-tools button{background:#eef3f9;color:#243d59;border:1px solid #d7e2ee;padding:10px;box-shadow:none}.wg-tools button:hover,.wg-tools button[aria-expanded=true]{background:#235993;color:white}.wg-panel{left:calc((100% - 310px)/2);bottom:100px;z-index:921}.wg-heading{background:linear-gradient(110deg,#152b47,#29486e)}
+#top-left-container{top:7px;left:7px}.ol-control button{background:#fff!important;color:#183653!important;box-shadow:none!important;border:1px solid #d3dde7!important}.ol-control button:hover{background:#e0edfa!important;color:#173450!important}.ol-zoom{background:#fff!important;border-radius:8px!important;padding:3px!important}.measure-control{background:white!important;border-radius:7px!important}.ol-scale-line,.ol-scale-bar{position:absolute!important;left:260px!important;bottom:14px!important;background:#fff!important;border-radius:5px!important;padding:5px!important}.ol-attribution{display:block!important;bottom:0!important;right:0!important;font-size:9px!important;max-width:70vw;background:#fffD!important}.bottom-attribution{font-size:9px!important;max-width:75vw;background:#fffD}
+.pro-stat{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid #e1e8f0}.pro-stat b{font-size:15px}.pro-bar{height:5px;border-radius:8px;background:#dce7f0;margin:3px 0 8px;overflow:hidden}.pro-bar i{display:block;height:100%;background:#2869bc}
+#popup-content{max-width:min(370px,75vw);max-height:45vh}#popup-content th{color:#375574;font-weight:600;min-width:85px}#popup-content td{overflow-wrap:anywhere}#popup-content tr:nth-child(even){background:#f1f5fa}
+@media(max-width:1100px){header.pro-header{grid-template-columns:125px 1fr auto;padding:0 12px}.pro-kpis>div{padding:7px}.pro-kpis span:not(.dot){display:none}.pro-panel{width:270px}.north-arrow-container{right:290px}.wg-tools,.wg-panel{left:calc((100% - 270px)/2)}}
+@media(max-width:760px){:root{--header-h:82px}header.pro-header{grid-template-columns:38px 1fr;gap:8px}.brand>div:last-child{display:none}.brand-logo{width:38px;height:38px;padding:2px;border-radius:8px}.pro-title{text-align:left}.pro-title h1{font-size:15px}.pro-title p{font-size:9px;letter-spacing:.5px}.pro-kpis{grid-column:2;margin-top:-12px}.pro-kpis>div{padding:3px 7px;font-size:10px}.pro-kpis span:not(.dot){display:inline}.pro-kpis b{font-size:11px}.pro-panel{top:calc(var(--header-h) + 8px);right:8px;bottom:115px;width:min(270px,calc(100vw - 65px))}.wg-tools{left:50%;bottom:38px;max-width:95vw;overflow:auto}.wg-tools button{padding:8px;font-size:10px}.wg-panel{left:50%;bottom:88px;max-height:50vh}.source-panel{bottom:7px;left:8px;width:145px}.source-title{font-size:10px;padding:6px}.north-arrow-container{display:none}.map-toolbar.pro-left{left:8px;bottom:95px}.coordinate-box{display:none}.ol-scale-line,.ol-scale-bar{left:155px!important;bottom:5px!important}.pro-panel-body{padding:9px}}
+@media print{header.pro-header{-webkit-print-color-adjust:exact;print-color-adjust:exact}.wg-tools,.wg-panel,.map-toolbar,.source-panel,.info-panel,.coordinate-box,.pro-layer-row button,.pro-opacity,.pro-base-grid,.pro-panel-head button,#top-left-container,.ol-attribution button{display:none!important}.pro-panel{width:245px;bottom:auto;max-height:80vh}.pro-panel-body{overflow:visible}.pro-panel-head,.pro-layer-card{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+
+
+<style id="atlas-design">
+:root{--sidebar:332px;--header-h:78px;--forest:#16443b;--ink:#183c34;--muted:#68786e;--paper:#fbfaf5;--line:#e0e5db;--accent:#26755f;--shadow:0 10px 30px #15352a22}
+body{background:#e7ebe4;color:var(--ink);font-family:"Segoe UI",Arial,sans-serif}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #e8ac47!important;outline-offset:2px}button:disabled{cursor:default;opacity:.48}
+#atlas-sidebar{position:absolute;inset:0 auto 0 0;width:var(--sidebar);z-index:980;display:flex;flex-direction:column;background:var(--paper);border-right:1px solid #cbd6c9;box-shadow:3px 0 20px #142a1e12}
+.atlas-brand{background:var(--forest);color:#fff;display:flex;gap:12px;align-items:center;padding:18px 17px 19px}.atlas-brand img{width:54px;height:54px;object-fit:contain;filter:drop-shadow(0 1px 2px #0005)}.atlas-brand span{display:block;font-size:10px;letter-spacing:2px;color:#bed9c9;font-weight:700}.atlas-brand strong{display:block;font-size:22px;line-height:1.3;margin-top:3px}.atlas-brand small{font-size:11px;color:#d5e6dc}.atlas-intro{padding:16px 17px 3px}.atlas-eyebrow{font-size:10px;color:#5c786b;letter-spacing:1.6px;font-weight:700}.atlas-intro p{margin:6px 0 9px;font-size:13px;line-height:1.45;color:#496058}
+.atlas-nav.wg-tools{position:static;transform:none;background:transparent;border:0;box-shadow:none;border-radius:0;padding:0 13px 13px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;max-width:none;overflow:visible}.atlas-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;white-space:normal;min-height:52px;padding:7px 3px;font-size:11px;color:#405c50;background:#eeefe7;border:1px solid #e4e7dd;border-radius:7px}.atlas-nav button i{font-size:15px}.atlas-nav button:hover,.atlas-nav button[aria-expanded=true]{color:#fff;background:var(--accent);border-color:var(--accent)}
+.atlas-scroll{flex:1;min-height:0;overflow:auto;border-top:1px solid var(--line);scrollbar-width:thin}.pro-panel,.wg-panel{position:static;inset:auto;transform:none;z-index:auto;display:block;width:100%;max-height:none;box-shadow:none;border:0;border-radius:0;background:transparent;overflow:visible}.pro-panel[hidden],.wg-panel[hidden]{display:none!important}.pro-panel-head,.wg-heading{position:static;background:transparent;color:var(--ink);padding:16px 17px 9px;display:flex;align-items:center}.pro-panel-head strong,.wg-heading strong{font-size:14px;letter-spacing:.2px}.pro-panel-head small{color:var(--muted);font-size:11px;margin-top:5px}.wg-heading button{color:var(--accent);font-size:19px}.pro-panel-body{padding:0 15px 15px;overflow:visible}.pro-muted{font-size:11px;color:var(--muted)}.pro-layer-card{background:#fff;border:1px solid var(--line);border-radius:7px;padding:9px;margin:0 0 7px}.pro-layer-row label{color:var(--ink)}.pro-layer-row input,.pro-opacity input{accent-color:var(--accent)}.pro-layer-row button{color:#40685a;border-color:#d9e3d8}.pro-legend,.pro-opacity{color:#63786d}.pro-base-grid button{background:#f0f2eb;border-color:#dce4d7;color:#375d50}.pro-base-grid button.active{background:var(--accent);border-color:var(--accent)}.pro-basemap{border-color:var(--line)}
+.wg-section{padding:9px 17px 18px;color:var(--ink)}.wg-section input,.wg-section select,.wg-section button{border-color:#d8e1d4;color:#274b3f;background:#fff}.wg-section .wg-primary{background:var(--accent);border-color:var(--accent);color:white}.wg-section .wg-primary:hover{background:#175744}.wg-section button:hover,.wg-section button[aria-pressed=true]{background:#e6efe6;border-color:#6c9c82}.wg-section .wg-primary:hover{color:white}.wg-summary{background:#e6efe5;border-left:3px solid var(--accent);color:#294b3f}.wg-note,.wg-results small{color:#65776c}.wg-results{max-height:260px;margin-bottom:10px}.pro-stat{border-color:var(--line)}.pro-bar{background:#dfe8df}.pro-bar i{background:var(--accent)}
+.atlas-footer{flex:none;border-top:1px solid var(--line);padding:8px 15px;background:var(--paper);max-height:30vh;overflow:auto}.atlas-about{display:block;width:100%;background:transparent;border:0;text-align:left;font-size:12px;padding:6px 0;color:var(--ink);cursor:pointer}.source-panel{position:static;width:auto;box-shadow:none;border:0;background:transparent;z-index:auto}.source-title{padding:6px 0;background:transparent;color:#416456;font-size:12px;box-shadow:none}.source-content{background:transparent;color:#475d51;font-size:11px;padding:5px 0}.source-content.closed{display:none}
+header.atlas-top{position:absolute;top:0;left:var(--sidebar);right:0;height:var(--header-h);background:#fff;border-bottom:1px solid #d8e0d6;display:flex;gap:14px;align-items:center;justify-content:flex-start;padding:0 19px;box-shadow:none;color:var(--ink);z-index:970}.atlas-heading{flex:1;min-width:0}.atlas-heading span{font-size:9px;font-weight:700;letter-spacing:1.4px;color:#648075}.atlas-heading h1{font-size:clamp(17px,1.8vw,25px);margin:4px 0 0;line-height:1.15}.pro-kpis{gap:14px;flex:none}.pro-kpis>div{display:flex;flex-direction:column;gap:2px;align-items:flex-start;border:0;border-left:1px solid #dbe5db;border-radius:0;background:transparent;padding:3px 0 3px 12px;color:#536e61;font-size:10px;white-space:nowrap}.pro-kpis b{color:#16443b;font-size:22px;font-weight:750;font-variant-numeric:tabular-nums}.pro-kpis span:not(.dot){display:inline}
+#map{position:absolute;left:var(--sidebar);top:var(--header-h);right:0;bottom:0;width:auto!important;height:auto!important}.atlas-icon{width:38px;height:38px;display:grid;place-items:center;flex:none;border:1px solid #cbd9cf;background:white;color:var(--forest);border-radius:8px;cursor:pointer;font-size:15px}.atlas-icon:hover{background:#e4eee5}.atlas-map-actions{position:absolute;z-index:915;top:calc(var(--header-h) + 14px);right:14px;display:flex;flex-direction:column;gap:6px}.atlas-map-actions .atlas-icon{box-shadow:0 2px 8px #16372a1a}.north-arrow-container{right:15px;bottom:80px;display:block}.coordinate-box{right:12px;bottom:37px;background:#16443be8;color:#fff}.ol-scale-line,.ol-scale-bar{left:12px!important;bottom:26px!important}.ol-control button{color:var(--forest)!important}.info-panel{left:calc(var(--sidebar) + 65px)!important;top:calc(var(--header-h) + 15px)!important;max-width:calc(100vw - var(--sidebar) - 85px);z-index:985}.info-panel-header{background:var(--forest)}#map-startup-notice{top:calc(var(--header-h) + 8px)}#atlas-toast{position:absolute;z-index:1100;right:60px;top:calc(var(--header-h) + 15px);max-width:min(280px,65vw);background:var(--forest);color:#fff;padding:10px 13px;border-radius:7px;font-size:12px;box-shadow:var(--shadow)}#atlas-toast[hidden]{display:none}
+body.atlas-closed #atlas-sidebar{display:none}body.atlas-closed header.atlas-top,body.atlas-closed #map{left:0}body.atlas-closed .info-panel{left:65px!important;max-width:calc(100vw - 85px)}
+@media(max-width:1050px){:root{--sidebar:300px}.atlas-heading span{letter-spacing:.7px}.pro-kpis{gap:7px}.pro-kpis>div{padding-left:7px}.pro-kpis b{font-size:18px}.pro-kpis span{font-size:9px}header.atlas-top{padding:0 11px;gap:9px}}
+@media(max-width:760px){:root{--header-h:75px;--sidebar:min(310px,86vw)}#atlas-sidebar{top:var(--header-h);box-shadow:8px 0 30px #183c3450}.atlas-brand{padding:13px 15px}.atlas-brand img{width:44px;height:44px}.atlas-brand strong{font-size:19px}header.atlas-top,#map{left:0!important}.atlas-heading h1{font-size:16px}.atlas-heading span{font-size:8px}.pro-kpis{display:none}.atlas-map-actions{right:10px}.north-arrow-container{right:10px;bottom:70px}.coordinate-box{display:block;font-size:9px}.info-panel{left:12px!important;max-width:calc(100vw - 24px)!important}.ol-scale-line,.ol-scale-bar{left:9px!important}.atlas-scroll{min-height:80px}}
+@media print{#atlas-sidebar{display:block!important;width:250px;box-shadow:none;overflow:visible}.atlas-nav,.atlas-footer,.atlas-map-actions,#atlas-toggle,.wg-section button,.wg-heading button{display:none!important}.atlas-brand{print-color-adjust:exact;-webkit-print-color-adjust:exact}header.atlas-top,#map{left:250px!important}.atlas-scroll{overflow:visible}.pro-panel{display:block!important}.wg-panel{display:none!important}}
+</style>
+
+<style id="connect-design">
+:root{--header-h:82px;--sidebar:370px;--rail:83px;--forest:#172944;--ink:#182b44;--muted:#64758b;--paper:#fff;--line:#e2e8f0;--accent:#166f82;--shadow:0 10px 28px #162b4930}
+body{background:#e1e8ec;font-family:Inter,"Segoe UI",Arial,sans-serif}header.atlas-top{left:0!important;top:0;height:var(--header-h);padding:0 23px;background:#14263f;color:#fff;gap:20px;border:0;border-bottom:3px solid #fb9d78;z-index:1000;box-shadow:0 5px 20px #14263f22}.connect-brand{display:flex;align-items:center;gap:12px;flex:none;width:calc(var(--sidebar) - 23px)}.connect-brand img{width:48px;height:52px;object-fit:contain;filter:drop-shadow(0 2px 3px #0006)}.connect-brand div>span{display:block;color:#a9c1d6;font-size:9px;letter-spacing:1.6px;font-weight:700}.connect-brand strong{display:block;font-size:30px;letter-spacing:-1.5px;line-height:1.12}.connect-brand strong span{color:#80d9d3}.connect-brand i{font-style:normal;color:#ffad8c}.atlas-heading span{color:#a9c1d6;font-size:9px}.atlas-heading h1{color:#fff;font-size:clamp(16px,1.65vw,24px);letter-spacing:-.4px}.atlas-top #atlas-toggle{background:#243a55;border-color:#435571;color:#fff}.pro-kpis{gap:8px}.pro-kpis>div{border:1px solid #ffffff24;background:#ffffff0b;border-radius:10px;padding:7px 13px;min-width:85px;color:#c6d5e5}.pro-kpis b{font-size:23px;color:#fff;line-height:1.15}.pro-kpis>div:nth-child(1){border-bottom:3px solid #fb9d78}.pro-kpis>div:nth-child(2){border-bottom:3px solid #80d9d3}.pro-kpis>div:nth-child(3){border-bottom:3px solid #dfc2fa}
+#atlas-sidebar{top:var(--header-h);bottom:0;width:var(--sidebar);display:grid;grid-template-columns:var(--rail) 1fr;grid-template-rows:auto minmax(0,1fr) auto;border-right:1px solid #c7d3e0;background:#fff;box-shadow:none;overflow:hidden}.atlas-intro{grid-column:2;grid-row:1;padding:20px 17px 14px;background:linear-gradient(140deg,#f4f7fb,#fff 85%);border-bottom:1px solid var(--line)}.atlas-eyebrow{color:#167887;letter-spacing:1.5px;font-size:9px}.atlas-intro h2{font-size:22px;line-height:1.2;letter-spacing:-.6px;margin:6px 0;color:#14263f}.atlas-intro p{font-size:12px;color:#5f7084;line-height:1.5;margin:4px 0 12px}.transit-motif{display:flex;align-items:center;justify-content:space-between;height:12px;position:relative;width:96px}.transit-motif:before{content:"";position:absolute;left:0;right:0;height:3px;background:#167887;top:5px;border-radius:4px}.transit-motif i{width:11px;height:11px;border:2px solid #167887;background:#fff;z-index:1;border-radius:50%}.transit-motif i:nth-child(3){background:#fb9d78;border-color:#a75737}
+.atlas-nav.wg-tools{grid-column:1;grid-row:1/4;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:5px;background:#eef2f7;border-right:1px solid #e1e7f0;padding:14px 7px;overflow:auto}.atlas-nav button{min-height:58px;flex:none;border:1px solid transparent;border-radius:10px;background:transparent;color:#526780;font-size:10px;gap:6px;padding:7px 2px}.atlas-nav button i{font-size:17px}.atlas-nav button:hover{background:#e1e9f1;color:#14263f}.atlas-nav button[aria-expanded=true]{background:#14263f;color:#fff;border-color:#14263f;box-shadow:0 4px 9px #172b4428}.atlas-nav button[aria-expanded=true] i{color:#90e1d9}.atlas-scroll{grid-column:2;grid-row:2;border:0;scrollbar-color:#c5d1df transparent}.atlas-footer{grid-column:2;grid-row:3;background:#f9fbfd;border-color:#e2e8f0;max-height:25vh}.atlas-about,.source-title{color:#49637c}.pro-panel-head,.wg-heading{padding:14px 15px 10px;color:var(--ink)}.pro-panel-head strong,.wg-heading strong{font-size:13px;letter-spacing:.3px}.pro-panel-body{padding:0 13px 14px}.pro-layer-card{background:#f8fafc;border-color:#e1e7f0;border-radius:10px;padding:10px 8px}.pro-layer-row label{font-size:11px;line-height:1.25}.pro-layer-row button{color:#4c627b;border-color:#d9e2ec}.pro-legend,.pro-opacity{color:#64758b}.pro-base-grid button{color:#284661;background:#f0f4f8;border-color:#dce4ed}.wg-section{padding:10px 15px 18px}.wg-section input,.wg-section select,.wg-section button{color:#203751;border-color:#d9e2eb}.wg-section .wg-primary{color:#fff;background:#166f82;border-color:#166f82}.wg-section .wg-primary:hover{background:#115b6b}.wg-section button:hover{background:#edf4f6;border-color:#83b6c0}.wg-note,.wg-results small{color:#65778b}.wg-summary{color:#234e5c;background:#edf7f7;border-left-color:#166f82}.pro-bar{background:#e5edf1}.pro-bar i{background:#166f82}.feature-intro{border-radius:11px;padding:13px;background:#14263f;color:white;margin-bottom:14px}.feature-intro span{font-size:9px;color:#80d9d3;letter-spacing:1.2px;font-weight:700}.feature-intro h3{font-size:17px;line-height:1.3;margin:6px 0}.feature-intro p{font-size:11px;line-height:1.5;color:#c6d5e5;margin:0}.cover-number{font-size:35px;letter-spacing:-1px;color:#166f82;font-weight:800;margin:12px 0 5px}.cover-track{height:10px;background:#e4e9ef;border-radius:7px;overflow:hidden}.cover-track i{display:block;width:0;height:100%;background:#168e92;transition:width .25s}.cover-key{font-size:10px;color:#4f6075;display:flex;flex-wrap:wrap;gap:8px;margin:9px 0 15px}.cover-key span{display:flex;gap:4px;align-items:center}.cover-key i{width:8px;height:8px;background:#168e92;border-radius:50%}.cover-key span+span i{background:#c5cfdb}#connect-viz[hidden]{display:none}.wg-actions{flex-wrap:wrap}.wg-actions button{min-width:0}.wg-section select,.wg-section input{max-width:100%;min-width:0}.pro-layer-row label{min-width:0;overflow-wrap:anywhere}.atlas-nav.wg-tools button:focus-visible{outline-offset:-3px}
+#map{left:var(--sidebar);top:var(--header-h);background:#edf1f4}.atlas-icon{border-color:#d5dfe9;color:#172944;border-radius:11px}.atlas-map-actions .atlas-icon{box-shadow:0 3px 12px #162b4920}.atlas-map-actions .atlas-icon:hover{background:#e6f1f2}.coordinate-box{background:#14263fe8}.info-panel-header{background:#14263f}.map-note{position:absolute;z-index:900;left:calc(var(--sidebar) + 12px);bottom:68px;background:#fff;border:1px solid #dce4ec;border-radius:9px;padding:8px 11px;font-size:10px;color:#546b82;box-shadow:0 3px 12px #14263f12;pointer-events:none}.map-note b{color:#172944}.map-note i{color:#166f82;margin-right:5px}body.atlas-closed #atlas-sidebar{display:none}body.atlas-closed .map-note{left:12px}.atlas-heading{min-width:0}.atlas-top .atlas-icon:hover{background:#36536f}
+@media(max-width:1180px){.connect-brand{width:auto;min-width:205px}.connect-brand strong{font-size:25px}.connect-brand div>span{font-size:8px}.pro-kpis>div{min-width:66px;padding:6px 9px}.pro-kpis b{font-size:19px}.atlas-heading h1{font-size:18px}}
+@media(max-width:960px){:root{--sidebar:340px;--rail:73px}.connect-brand{min-width:0}.atlas-heading span{font-size:8px}.atlas-heading h1{font-size:16px}.pro-kpis>div{min-width:56px;padding:5px 7px}.pro-kpis span{font-size:9px}header.atlas-top{gap:12px;padding:0 12px}.connect-brand img{width:42px;height:44px}}
+@media(max-width:760px){:root{--header-h:69px;--sidebar:min(355px,88vw);--rail:68px}header.atlas-top{gap:8px;padding:0 10px}.connect-brand img{width:34px;height:40px}.connect-brand{gap:6px}.connect-brand strong{font-size:20px}.connect-brand div>span{font-size:7px;letter-spacing:.6px}.atlas-heading{display:none}.atlas-top #atlas-toggle{margin-left:auto}.pro-kpis{display:none}#atlas-sidebar{top:var(--header-h);box-shadow:8px 0 25px #14263f33}.atlas-intro{padding:14px 12px 10px}.atlas-intro h2{font-size:18px}.atlas-nav.wg-tools{padding:10px 4px}.atlas-nav button{min-height:51px}.atlas-scroll{min-height:0}.map-note{left:12px;bottom:60px;max-width:70vw}.north-arrow-container{bottom:100px}.atlas-map-actions{right:9px}.pro-panel-body{padding:0 9px 12px}.wg-section{padding:9px 10px 15px}.atlas-footer{padding:5px 10px}}
+
+.atlas-nav button{position:relative}.atlas-nav button span:last-child{line-height:1.2}.nav-chip{width:22px;height:22px;display:grid;place-items:center;border-radius:7px;background:#dbe6f3;color:#17314d;overflow:hidden;flex:none}.nav-chip img{width:100%;height:100%;object-fit:cover}.nav-chip-train svg{width:15px;height:15px;display:block}.atlas-nav button[aria-expanded=true] .nav-chip{background:#90e1d9;color:#16314b}.panel-heading-brand{display:flex;align-items:center;gap:10px}.panel-logo{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:#fff;border:1px solid #d8e2ed;box-shadow:0 2px 8px #12294714;overflow:hidden}.panel-logo img{width:100%;height:100%;object-fit:contain}.panel-logo.small{width:38px;height:38px;flex:none}.feature-brand-card{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:12px;background:linear-gradient(135deg,#14263f,#21466b);color:#fff;box-shadow:0 7px 18px #14263f1e;margin-bottom:12px}.feature-brand-card b{display:block;font-size:13px;letter-spacing:.2px}.feature-brand-card small{display:block;color:#c8d7e6;font-size:10px;line-height:1.45}.train-mark{margin-left:auto;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:#ffffff14;color:#8fe2db}.train-mark svg{width:18px;height:18px;display:block}.north-arrow-container{right:14px;bottom:87px;display:block;pointer-events:auto}.compass-card{display:flex;flex-direction:column;align-items:center;gap:6px;background:#ffffffef;border:1px solid #d9e4ef;border-radius:18px;padding:10px 9px 8px;box-shadow:0 8px 22px #11284522;backdrop-filter:blur(3px)}.compass-btn{appearance:none;border:0;background:transparent;padding:0;cursor:pointer}.compass-rose{position:relative;display:block;width:66px;height:66px;border-radius:50%;background:radial-gradient(circle at 50% 48%,#fdfefe 0,#edf4f8 60%,#dde7f0 100%);border:1px solid #cdd8e4;box-shadow:inset 0 0 0 6px #fff}.compass-rose:before,.compass-rose:after{content:"";position:absolute;left:50%;top:9px;bottom:9px;width:1px;background:#d6e1eb;transform:translateX(-50%)}.compass-rose:after{top:50%;left:9px;right:9px;bottom:auto;width:auto;height:1px;transform:translateY(-50%)}.compass-needle{position:absolute;left:50%;top:14px;width:4px;height:38px;background:linear-gradient(180deg,#ff7f60 0 48%,#17314d 48% 100%);clip-path:polygon(50% 0,100% 24%,100% 100%,0 100%,0 24%);transform:translateX(-50%) rotate(0deg);transform-origin:50% 50%;border-radius:3px;box-shadow:0 1px 2px #0002;transition:transform .25s ease}.compass-center{position:absolute;left:50%;top:50%;width:10px;height:10px;border-radius:50%;background:#17314d;border:2px solid #fff;transform:translate(-50%,-50%);box-shadow:0 1px 2px #0002}.compass-n{position:absolute;top:5px;left:50%;transform:translateX(-50%);font-size:10px;font-weight:800;color:#17314d;letter-spacing:.8px}.compass-pad{display:grid;gap:4px;justify-items:center}.compass-row{display:flex;gap:4px}.compass-pad button{width:28px;height:24px;border:1px solid #d5e0ea;background:#f8fbfd;color:#17314d;border-radius:7px;cursor:pointer;font-size:11px;line-height:1}.compass-pad button:hover{background:#e8f0f6}.compass-label{font-size:10px;color:#4f647b;background:#eef3f8;border-radius:999px;padding:4px 8px}.ol-scale-line{background:#ffffffea!important;border:1px solid #dce5ef!important;border-radius:10px!important;padding:6px 10px 4px!important;box-shadow:0 4px 12px #12294714}.ol-scale-line-inner{border-color:#17314d!important;border-width:0 0 3px 0!important;color:#17314d!important;font-size:11px!important;font-weight:700!important;padding:0 2px 3px!important}.ol-scale-line,.ol-scale-bar{left:12px!important;bottom:18px!important}.map-note{bottom:86px}.coordinate-box{bottom:22px}.atlas-map-actions{top:calc(var(--header-h) + 12px)}
+@media print{header.atlas-top{left:0!important}.connect-brand{width:auto}.atlas-heading{display:block}#atlas-sidebar{display:none!important}#map{left:0!important}.map-note{left:12px}.pro-kpis{display:flex}.atlas-top #atlas-toggle{display:none}}
+
+@media(max-width:760px){.north-arrow-container{right:8px;bottom:120px}.compass-card{padding:8px 7px 7px;border-radius:16px}.compass-rose{width:56px;height:56px}.compass-needle{top:12px;height:31px}.compass-pad button{width:24px;height:21px;font-size:10px}.compass-label{font-size:9px;padding:3px 7px}.ol-scale-line,.ol-scale-bar{left:8px!important;bottom:12px!important}.coordinate-box{bottom:8px}.map-note{bottom:78px;max-width:68vw}}
+</style>
+
+<style id="transit-mini-style">.pro-legend .transit-legend-row{display:flex;align-items:center;gap:7px;padding:3px 0}.pro-legend .transit-legend-row img{width:20px;height:27px;max-width:none;max-height:none;object-fit:contain;margin:0;flex:none}.transit-legend-row span{flex:1}.transit-legend-row small{background:#e6edf5;border-radius:6px;padding:2px 6px;color:#36516d;font-weight:700;font-variant-numeric:tabular-nums}</style>
+<style id="metro-premium">
+:root{--header-h:88px;--sidebar:390px;--rail:76px;--forest:#12243e;--ink:#12243e;--muted:#61748d;--line:#e0e8ee;--accent:#087e88;--paper:#f7f9fc}
+body{background:#e7edf1;color:var(--ink);font-family:"Segoe UI",Arial,sans-serif}
+header.atlas-top{background:radial-gradient(ellipse at 68% -100%,#225d70 0,transparent 65%),linear-gradient(105deg,#101e35,#142e48 64%,#173c50);border-bottom:0;box-shadow:0 5px 20px #0f253333;gap:17px;padding:0 22px}
+header.atlas-top:after{content:"";height:3px;position:absolute;bottom:0;left:0;right:0;background:linear-gradient(90deg,#ff9a72 0 22%,#43d8c5 22% 55%,#9d8cf5 55% 75%,#2e5366 75%)}
+.connect-brand{width:calc(var(--sidebar) - 30px);gap:13px}.connect-brand img{width:48px;height:57px}.connect-brand strong{font-size:34px;font-weight:800;letter-spacing:-1.7px}.connect-brand strong span{color:#7ce5d5}.connect-brand div>span{font-size:9px;color:#a7becf;letter-spacing:1.8px}.atlas-heading h1{font-size:clamp(17px,1.8vw,26px);letter-spacing:-.7px}.atlas-heading span{color:#b4d4d9;letter-spacing:1.4px}.atlas-top #atlas-toggle{border:1px solid #ffffff40;background:#ffffff10;border-radius:11px}.atlas-top #atlas-toggle:hover{background:#ffffff25}
+.pro-kpis{gap:9px}.pro-kpis>div{min-width:100px;border:1px solid #ffffff25;padding:8px 14px;background:linear-gradient(130deg,#ffffff16,#ffffff06);border-radius:12px;position:relative;overflow:hidden}.pro-kpis>div b{font-size:27px;letter-spacing:-.8px}.pro-kpis>div span{color:#d8e7ed;font-size:10px}.pro-kpis>div:nth-child(1){border-bottom-color:#ff9a72}.pro-kpis>div:nth-child(2){border-bottom-color:#43d8c5}.pro-kpis>div:nth-child(3){border-bottom-color:#9d8cf5}
+#atlas-sidebar{background:#f7f9fc;grid-template-columns:var(--rail) 1fr;border:0;box-shadow:4px 0 22px #1023391a}.atlas-nav.wg-tools{background:#14253d;border:0;padding:15px 7px;gap:5px;scrollbar-width:thin;scrollbar-color:#52647a transparent}.rail-caption{display:block;color:#a3b7cd;font-size:8px;letter-spacing:1.7px;text-align:center;margin:2px 0 7px;font-weight:700}.atlas-nav button{color:#b7c8da;min-height:59px;font-size:10px;gap:6px;border-radius:11px;position:relative;transition:background .16s,color .16s,transform .16s}.atlas-nav button:hover{background:#263e57;color:#fff;transform:translateY(-1px)}.atlas-nav button[aria-expanded=true]{background:#b0f0e5;color:#103b46;border-color:#b0f0e5;box-shadow:0 3px 10px #08182740}.atlas-nav button[aria-expanded=true]:before{position:absolute;content:"";left:-7px;height:28px;width:3px;background:#ffab85;border-radius:0 4px 4px 0}.metro-icon{width:21px;height:21px;flex:none;display:block}
+.atlas-intro{position:relative;padding:17px 17px 14px;border:0;background:linear-gradient(130deg,#e5f5f4 0%,#f9fbfd 85%);overflow:hidden}.atlas-intro:after{content:"";position:absolute;right:-40px;top:-48px;width:120px;height:120px;border:1px solid #b3d9d8;border-radius:50%;box-shadow:0 0 0 14px #d0e9e8,0 0 0 28px #e1efef;pointer-events:none;opacity:.5}.atlas-intro>*{position:relative;z-index:1}.atlas-eyebrow{font-size:9px;letter-spacing:1.2px;color:#08767c}.atlas-intro h2{font-size:27px;letter-spacing:-1px;line-height:1.05;margin:8px 0}.atlas-intro p{font-size:12px;color:#506981;max-width:240px;margin:6px 0 10px}.transit-motif{width:78px;height:10px}.transit-motif:before{background:#159b9d}.transit-motif i{width:9px;height:9px;border-color:#159b9d}.metro-cta{display:flex;align-items:center;gap:8px;margin:12px 0 0;padding:9px 11px;width:100%;border:0;background:#153c52;color:#fff;border-radius:10px;font-size:11px;font-weight:700;cursor:pointer;box-shadow:0 4px 10px #143c5226;text-align:left}.metro-cta .metro-icon{width:17px;height:17px;color:#83e3d6}.metro-cta span:last-child{margin-left:auto;font-size:16px;color:#83e3d6}.metro-cta:hover{background:#087e88}
+.atlas-scroll{background:#f7f9fc;scrollbar-width:thin}.pro-panel-head,.wg-heading{padding:16px 15px 10px}.pro-panel-head strong,.wg-heading strong{font-size:13px;letter-spacing:.45px;color:#18334a}.panel-logo{border-radius:9px;background:white}.pro-panel-body{padding:0 13px 14px}.pro-layer-card{border:1px solid #e1e8ef;background:white;border-radius:13px;padding:10px;margin-bottom:9px;box-shadow:0 2px 7px #19364c08;transition:box-shadow .15s,border-color .15s}.pro-layer-card:hover{border-color:#a5d3d1;box-shadow:0 3px 12px #0b566012}.pro-layer-row label{font-weight:700;font-size:11px}.pro-layer-row button{border-radius:7px}.pro-legend{background:#f5f8fa;border-radius:8px;padding:5px 8px;margin:6px 0}.pro-opacity input{accent-color:#087e88}.pro-base-grid button.active,.wg-section .wg-primary{background:#087e88;border-color:#087e88;color:#fff}.wg-section .wg-primary:hover{background:#05636e}.wg-section input,.wg-section select{border-radius:9px;min-height:37px}.wg-section button{border-radius:9px;transition:background .15s}.wg-summary{border-radius:9px;background:#e7f6f4;border-left-color:#087e88;color:#164754}.feature-intro,.feature-brand-card{background:linear-gradient(130deg,#16314b,#12606b);border-radius:14px}.cover-number{font-size:42px;color:#087e88}.cover-track{height:13px}.cover-track i{background:linear-gradient(90deg,#087e88,#38c6ae)}.atlas-footer{background:#eef3f7;padding:7px 13px}.atlas-about,.source-title{font-weight:600;color:#395872}
+#map{background:#e8edf0}.metro-mapbar{position:absolute;left:calc(var(--sidebar) + 62px);top:calc(var(--header-h) + 13px);right:65px;z-index:920;display:flex;align-items:center;justify-content:space-between;gap:9px;background:#fffffff5;border:1px solid #d9e4ea;border-radius:13px;padding:8px 10px;box-shadow:0 4px 17px #14283f22;max-width:630px;min-height:44px}.metro-maplabel{display:flex;align-items:center;gap:8px;min-width:0}.metro-location{font-size:18px;color:#087e88}.metro-maplabel b{display:block;font-size:12px;color:#17324a;white-space:nowrap}.metro-maplabel small{display:block;font-size:9px;color:#6a7c91}.metro-base{display:flex;align-items:center;gap:2px;border:1px solid #e2e8ed;background:#f0f4f7;border-radius:9px;padding:3px}.metro-base button,.metro-quick{font-family:inherit;cursor:pointer;font-size:11px;font-weight:650;color:#506881;border:0;background:transparent;border-radius:7px;padding:7px 9px;white-space:nowrap}.metro-base button[aria-pressed=true]{background:#153c52;color:#fff;box-shadow:0 2px 4px #12263d22}.metro-base button:hover,.metro-quick:hover{background:#dcefeb;color:#123f49}.metro-quick{display:flex;align-items:center;gap:5px;background:#dff5ef;color:#12666c}.metro-quick .metro-icon{width:15px;height:15px}body.atlas-closed .metro-mapbar{left:62px}.map-note{display:none!important}.atlas-map-actions{right:13px;gap:7px}.atlas-map-actions .atlas-icon{height:39px;width:39px;border-radius:11px;background:#fffffff7;color:#173c52}.atlas-map-actions .atlas-icon:hover{background:#dff5ef}.north-arrow-container#compass-control{width:auto!important;height:auto!important;right:13px;bottom:65px;box-shadow:none;background:none;border:0}.compass-card{padding:8px;border-radius:13px}.compass-rose{width:54px;height:54px}.compass-needle{top:11px;height:32px}.compass-pad button{width:23px;height:20px}.coordinate-box{bottom:18px;right:13px;font-size:10px;border-radius:8px;background:#153047ed}.ol-scale-line{bottom:22px!important;padding:5px 10px!important;background:#fffffff2!important;border:1px solid #dbe4ea!important;border-radius:9px!important}.ol-scale-line-inner{border-width:0 1px 2px!important;font-size:10px!important;color:#16344a!important;border-color:#16344a!important}.ol-popup{border-radius:13px!important;box-shadow:0 7px 22px #102b4830!important}
+@media(max-width:1150px){:root{--sidebar:355px;--rail:70px}.connect-brand{width:auto;min-width:218px}.connect-brand strong{font-size:28px}.pro-kpis>div{min-width:73px;padding:7px 9px}.pro-kpis>div b{font-size:22px}.metro-maplabel small,.metro-quick span{display:none}.metro-mapbar{gap:5px;padding:7px}.metro-base button{padding:6px 7px}}
+@media(max-width:760px){:root{--header-h:69px;--sidebar:min(360px,88vw);--rail:65px}header.atlas-top{padding:0 12px;gap:8px}.connect-brand{min-width:0}.connect-brand img{width:34px;height:43px}.connect-brand strong{font-size:25px}.connect-brand div>span{font-size:8px}.atlas-intro{padding:13px}.atlas-intro h2{font-size:22px}.atlas-nav.wg-tools{padding:10px 5px}.atlas-nav button{min-height:52px}.metro-mapbar,body.atlas-closed .metro-mapbar{left:57px;right:57px;top:calc(var(--header-h) + 9px);padding:5px;justify-content:center;gap:5px}.metro-maplabel{display:none}.metro-base button{font-size:10px;padding:6px}.metro-quick{padding:7px}.north-arrow-container#compass-control{bottom:51px;right:9px}.compass-card{padding:6px}.compass-rose{width:48px;height:48px}.compass-needle{top:10px;height:27px}.compass-pad button{width:21px;height:19px}.coordinate-box{font-size:9px;bottom:10px}.atlas-map-actions{right:8px;top:calc(var(--header-h) + 9px)}.atlas-map-actions .atlas-icon{width:35px;height:35px}.ol-scale-line{bottom:12px!important}.pro-kpis{display:none}}
+@media(max-height:650px){.atlas-intro p,.transit-motif{display:none}.atlas-intro{padding-top:10px;padding-bottom:9px}.atlas-intro h2{font-size:20px}.metro-cta{margin-top:6px}.atlas-nav button{min-height:48px}.compass-pad{display:none}}
+.ol-zoom{top:86px!important;left:18px!important;z-index:930}.ol-zoom button{box-shadow:0 2px 8px #14283f20!important}@media(max-width:760px){.ol-zoom{top:72px!important;left:10px!important}}
+@media print{header.atlas-top{print-color-adjust:exact;-webkit-print-color-adjust:exact}.metro-mapbar,.metro-cta,#compass-control{display:none!important}}
+</style></head>
+
+
+
+<body>
+<div id="map-startup-notice" role="status" hidden></div>
+<aside id="atlas-sidebar" aria-label="Ruang kerja Jaksel Connect"><div class="atlas-intro"><span class="atlas-eyebrow">PETA AKSES PENDIDIKAN</span><h2>Jelajahi kota.</h2><p>Telusuri sekolah, stasiun, dan jangkauan transportasi publik.</p><div class="transit-motif" aria-hidden="true"><i></i><i></i><i></i><i></i></div><button class="metro-cta" id="metro-explore" type="button"><svg class="metro-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9h-9zM15 3v6h6a7 7 0 0 0-6-6z"/></svg><span>Analisis cakupan</span><span aria-hidden="true">↗</span></button></div><nav class="wg-tools atlas-nav" aria-label="Ruang kerja"><span class="rail-caption">MENU</span><button type="button" id="pro-layer-toggle" aria-expanded="true" title="Layer"><svg class="metro-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 8 9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5"/></svg><span>Layer</span></button><button type="button" data-wg-open="search" aria-expanded="false" title="Cari"><svg class="metro-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><span>Cari</span></button><button type="button" data-wg-open="buffer" aria-expanded="false" title="Buffer"><svg class="metro-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg><span>Buffer</span></button><button type="button" data-wg-open="nearest" aria-expanded="false" title="Terdekat"><svg class="metro-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="15" rx="4"/><path d="M5 11h14M9 18l-3 3m9-3 3 3M9 7h6"/><circle cx="9" cy="14" r=".8"/><circle cx="15" cy="14" r=".8"/></svg><span>Terdekat</span></button><button type="button" data-wg-open="coverage" aria-expanded="false" title="Cakupan"><svg class="metro-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9h-9zM15 3v6h6a7 7 0 0 0-6-6z"/></svg><span>Cakupan</span></button><button type="button" data-wg-open="stats" aria-expanded="false" title="Statistik"><svg class="metro-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3v17h17M8 16v-5m5 5V6m5 10v-8"/></svg><span>Statistik</span></button><button type="button" data-wg-open="basemap" aria-expanded="false" title="Peta dasar"><svg class="metro-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 5 6-2 6 3 6-2v15l-6 2-6-3-6 2zM9 3v15m6-12v15"/></svg><span>Peta dasar</span></button></nav><div class="atlas-scroll"><aside id="pro-layers" class="pro-panel" aria-label="Layer dan legenda">
+<div class="pro-panel-head"><div class="panel-heading-brand"><span class="panel-logo"><img src="images/logo-jaksel.webp" alt="Logo Jakarta Selatan"></span><div><strong>LAYER &amp; LEGENDA</strong><small>Kelola data yang terlihat di peta</small></div></div></div>
+<div class="pro-panel-body"><p class="pro-muted">Layer paling atas tampil di depan. Gunakan panah untuk mengubah urutan.</p><div id="pro-layer-list"></div>
+<div class="pro-basemap"><strong>PETA DASAR</strong><div class="pro-base-grid"><button data-pro-base="sat">Satelit</button><button data-pro-base="gray">Abu-abu</button><button data-pro-base="osm">OSM</button></div></div>
+</div></aside><div class="wg-panel" id="wg-panel" hidden>
+    <div class="wg-heading"><strong id="wg-title">Widget</strong><button type="button" id="wg-close" aria-label="Kembali ke layer">←</button></div>
+    <section class="wg-section" id="wg-search" hidden>
+        <label for="wg-query">Nama sekolah atau stasiun</label>
+        <input id="wg-query" type="search" placeholder="Contoh: Blok M atau SMA" autocomplete="off">
+        <label for="wg-search-type">Jenis objek</label>
+        <select id="wg-search-type"><option value="all">Semua objek</option><option value="school">Sekolah</option><option value="station">Stasiun KRL, MRT, LRT</option></select>
+        <div class="wg-actions"><button type="button" class="wg-primary" id="wg-search-go">Cari lokasi</button><button type="button" id="wg-search-clear">Hapus sorotan</button></div>
+        <p class="wg-status" id="wg-search-status" aria-live="polite">Masukkan kata kunci untuk memulai.</p>
+        <div id="wg-search-results" class="wg-results"></div>
+    </section>
+    <section class="wg-section" id="wg-basemap" hidden>
+        <div class="wg-basemaps">
+            <button type="button" data-wg-base="gray" aria-pressed="true"><span class="wg-swatch gray"></span> ESRI Gray (light) — awal</button>
+            <button type="button" data-wg-base="osm" aria-pressed="false"><span class="wg-swatch osm"></span> OpenStreetMap</button>
+            <button type="button" data-wg-base="sat" aria-pressed="false"><span class="wg-swatch sat"></span> Esri World Imagery (satelit)</button>
+        </div>
+        <p class="wg-status" id="wg-base-status" aria-live="polite"></p>
+        <p class="wg-note">Layer sekolah, stasiun, dan jalur rel tetap mengikuti pilihan legenda. Basemap daring memerlukan internet.</p>
+    </section>
+    <section class="wg-section" id="wg-buffer" hidden>
+        <label for="wg-station">Pilih stasiun</label>
+        <select id="wg-station"><option value="">Pilih stasiun...</option></select>
+        <label for="wg-radius">Radius (jarak lurus)</label>
+        <select id="wg-radius"><option value="250">250 meter</option><option value="500" selected>500 meter</option><option value="1000">1 kilometer</option><option value="1500">1,5 kilometer</option></select>
+        <div class="wg-actions"><button type="button" class="wg-primary" id="wg-buffer-go">Analisis buffer</button><button type="button" id="wg-buffer-clear">Hapus buffer</button></div>
+        <p class="wg-note">Pilih stasiun dari daftar atau klik stasiun di peta saat panel ini terbuka.</p>
+        <div class="wg-summary" id="wg-buffer-status" aria-live="polite">Belum ada analisis.</div>
+        <div id="wg-buffer-results" class="wg-results"></div><button type="button" id="atlas-buffer-csv" disabled><i class="fas fa-download"></i> Ekspor hasil buffer (CSV)</button>
+        <p class="wg-note">Biru: radius stasiun. Kuning: fitur sekolah yang masuk atau bersinggungan dengan radius. Ini bukan jarak berjalan kaki atau analisis jaringan jalan.</p>
+    </section>
+<section class="wg-section" id="wg-nearest" hidden><div class="feature-brand-card"><span class="panel-logo small"><img src="images/logo-jaksel.webp" alt="Logo Jakarta Selatan"></span><div><b>Transit Finder</b><small>Pencarian stasiun terdekat untuk setiap sekolah</small></div><span class="train-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M7 4h10a3 3 0 0 1 3 3v7a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V7a3 3 0 0 1 3-3Z" stroke="currentColor" stroke-width="1.7"/><path d="M8 8h8M8 11h8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="8.5" cy="14" r="1.1" fill="currentColor"/><circle cx="15.5" cy="14" r="1.1" fill="currentColor"/><path d="m9 18-2 2m8-2 2 2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span></div><p class="wg-note">Temukan stasiun paling dekat dengan area sekolah berdasarkan jarak lurus.</p><label for="atlas-school-filter">Filter nama sekolah</label><input id="atlas-school-filter" type="search" placeholder="Ketik nama sekolah..."><label for="atlas-school">Pilih fitur sekolah</label><select id="atlas-school"><option value="">Pilih sekolah...</option></select><div class="wg-actions"><button class="wg-primary" id="atlas-nearest-go">Cari stasiun terdekat</button><button id="atlas-nearest-clear">Reset hasil</button></div><div id="atlas-nearest-status" class="wg-summary" aria-live="polite">Belum ada analisis.</div><div id="atlas-nearest-results" class="wg-results"></div><button id="atlas-nearest-csv" disabled><i class="fas fa-download"></i> Ekspor hasil (CSV)</button><p class="wg-note">Jarak diukur dari titik stasiun ke bagian terdekat geometri sekolah; bukan rute perjalanan.</p></section>
+<section class="wg-section" id="wg-coverage" hidden>
+<div class="feature-intro"><span>ANALISIS WILAYAH</span><h3>Seberapa dekat sekolah dengan stasiun?</h3><p>Hitung cakupan gabungan seluruh stasiun, tanpa menghitung fitur sekolah yang sama dua kali.</p></div>
+<label for="connect-radius">Radius dari setiap stasiun</label><select id="connect-radius"><option value="250">250 meter</option><option value="500" selected>500 meter</option><option value="1000">1 kilometer</option><option value="1500">1,5 kilometer</option></select>
+<label for="connect-mode">Jenis transportasi</label><select id="connect-mode"><option value="all">Semua jenis</option><option value="KRL">KRL / halte kereta api</option><option value="MRT">MRT</option><option value="LRT">LRT</option></select>
+<div class="wg-actions"><button class="wg-primary" id="connect-run">Hitung cakupan</button><button id="connect-clear">Reset</button></div>
+<div id="connect-result" class="wg-summary" aria-live="polite">Belum ada analisis.</div><div id="connect-viz" hidden><div class="cover-number" id="connect-pct">0%</div><div class="cover-track"><i id="connect-bar"></i></div><div class="cover-key"><span><i></i> Terjangkau <b id="connect-in"></b></span><span><i></i> Di luar radius <b id="connect-out"></b></span></div></div>
+<button id="connect-csv" disabled><i class="fas fa-download"></i> Unduh cakupan (CSV)</button><p class="wg-note">Jarak lurus dari stasiun ke geometri sekolah terdekat. Persentase hanya mewakili fitur data ini, bukan seluruh sekolah unik atau waktu tempuh.</p></section>
+<section class="wg-section" id="wg-stats" hidden><p class="wg-note">Jumlah fitur pada data asli, bukan jumlah sekolah unik atau panjang jaringan.</p><div id="pro-stats"></div></section>
+</div></div><div class="atlas-footer"><button class="atlas-about" onclick="toggleInfoPanel()"><i class="fas fa-info-circle"></i> Tentang WebGIS</button><div class="source-panel">
+
+    <div
+
+        class="source-title"
+
+        onclick="toggleSource()">
+
+        <span>
+
+            <i class="fas fa-database"></i>
+
+            Sumber Data
+
+        </span>
+
+
+        <i
+
+            id="source-arrow"
+
+            class="fas fa-chevron-down">
+
+        </i>
+
+    </div>
+
+
+
+    <div
+
+        id="source-content"
+
+        class="source-content closed">
+
+
+        <b>1.</b>
+
+        Jakarta Satu
+
+
+        <br>
+
+
+        <b>2.</b>
+
+        Rupa Bumi Indonesia (RBI)
+        Skala 1:25.000 –
+        Badan Informasi Geospasial (BIG)
+
+
+    </div>
+
+</div></div></aside>
+
+
+
+<!-- =========================================================
+     LOADING SCREEN
+========================================================== -->
+
+<div id="loading-screen">
+
+    <div class="loader"></div>
+
+    <p>
+        MEMUAT WEBGIS...
+    </p>
+
+</div>
+
+
+
+<!-- =========================================================
+     HEADER
+========================================================== -->
+
+<header class="atlas-top"><div class="connect-brand"><img src="data:image/webp;base64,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" alt="Logo Kota Administrasi Jakarta Selatan"><div><span>WEBGIS • JAKARTA SELATAN</span><strong>jaksel<span class="connect-accent">connect</span><i>.</i></strong></div></div><button id="atlas-toggle" class="atlas-icon" aria-label="Buka atau tutup ruang kerja" aria-expanded="true"><i class="fas fa-bars"></i></button><div class="atlas-heading"><span>PETA INTERAKTIF / MOBILITAS & PENDIDIKAN</span><h1>Sekolah &amp; Transportasi Rel</h1></div><div class="pro-kpis"><div><b id="k-school">–</b><span>Area sekolah</span></div><div><b id="k-station">–</b><span>Stasiun</span></div><div><b id="k-rail">–</b><span>Fitur rel</span></div></div></header>
+
+
+
+<!-- =========================================================
+     MAP
+========================================================== -->
+
+<div id="map">
+
+    <div
+        id="popup"
+        class="ol-popup">
+
+        <a
+
+            href="#"
+
+            id="popup-closer"
+
+            class="ol-popup-closer">
+
+        </a>
+
+
+        <div id="popup-content">
+
+        </div>
+
+    </div>
+
+</div>
+
+
+
+<!-- =========================================================
+     INFORMATION PANEL
+========================================================== -->
+
+<div
+    id="info-panel"
+    class="info-panel hidden">
+
+    <div class="info-panel-header">
+
+        <h3>
+
+            <i class="fas fa-info-circle"></i>
+
+            Tentang WebGIS
+
+        </h3>
+
+
+        <button
+
+            class="info-panel-close"
+
+            onclick="toggleInfoPanel()">
+
+            ×
+
+        </button>
+
+    </div>
+
+
+
+    <div class="info-panel-body">
+
+        <p class="info-description">
+
+            WebGIS ini memvisualisasikan sebaran sekolah, stasiun KRL/MRT/LRT, dan jaringan rel di Jakarta Selatan. Pencarian, pengukuran, dan buffer stasiun membantu mengeksplorasi kedekatan spasial sekolah terhadap transportasi publik. Buffer menunjukkan jarak lurus, bukan akses berjalan kaki.
+
+        </p>
+
+
+        <div class="data-category">
+
+            <span
+                class="legend-symbol symbol-school">
+            </span>
+
+            <span>
+                Persebaran Sekolah
+            </span>
+
+        </div>
+
+
+
+        <div class="data-category">
+
+            <span
+                class="legend-symbol symbol-transit">
+            </span>
+
+            <span>
+                Stasiun KRL, MRT &amp; LRT
+            </span>
+
+        </div>
+
+
+
+        <div class="data-category">
+
+            <span
+                class="legend-symbol symbol-rail">
+            </span>
+
+            <span>
+                Jalur Transportasi Rel
+            </span>
+
+        </div>
+
+
+
+        <div class="data-category">
+
+            <span
+                class="legend-symbol symbol-admin">
+            </span>
+
+            <span>
+                Batas Administrasi
+            </span>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+
+<!-- =========================================================
+     FLOATING TOOLBAR
+========================================================== -->
+
+<div class="metro-mapbar" aria-label="Akses cepat peta"><div class="metro-maplabel"><span class="metro-location">◆</span><div><b>Jakarta Selatan</b><small>Eksplorasi akses rel</small></div></div><div class="metro-base" role="group" aria-label="Peta dasar cepat"><button type="button" data-metro-base="gray" aria-pressed="true">Terang</button><button type="button" data-metro-base="sat" aria-pressed="false">Satelit</button><button type="button" data-metro-base="osm" aria-pressed="false">OSM</button></div><button type="button" class="metro-quick" id="metro-quick-search" title="Cari sekolah atau stasiun"><svg class="metro-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><span>Cari lokasi</span></button></div><div class="atlas-map-actions" aria-label="Kontrol peta"><button class="atlas-icon" onclick="resetMapView()" title="Kembali ke tampilan awal" aria-label="Tampilan awal"><i class="fas fa-home"></i></button><button class="atlas-icon" id="atlas-locate" title="Lokasi saya" aria-label="Lokasi saya"><i class="fas fa-location-arrow"></i></button><button class="atlas-icon" onclick="toggleFullscreen()" title="Layar penuh" aria-label="Layar penuh"><i class="fas fa-expand"></i></button><button class="atlas-icon" id="pro-print" title="Cetak peta" aria-label="Cetak peta"><i class="fas fa-print"></i></button></div><div id="atlas-toast" role="status" hidden></div><div class="map-note"><i class="fas fa-map-marker-alt"></i><b>Jakarta Selatan</b> · Eksplorasi akses pendidikan</div>
+
+<!-- =========================================================
+     SOURCE DATA
+========================================================== -->
+
+<!-- =========================================================
+     NORTH ARROW
+========================================================== -->
+
+<div class="north-arrow-container" id="compass-control" aria-label="Kontrol orientasi peta"><div class="compass-card"><button type="button" class="compass-btn compass-north" id="compass-reset" title="Reset utara" aria-label="Reset orientasi utara"><span class="compass-rose"><span class="compass-needle" id="compass-needle"></span><span class="compass-center"></span><span class="compass-n">N</span></span></button><div class="compass-pad"><button type="button" data-pan="up" title="Geser ke utara" aria-label="Geser ke utara">▲</button><div class="compass-row"><button type="button" data-pan="left" title="Geser ke barat" aria-label="Geser ke barat">◀</button><button type="button" data-pan="right" title="Geser ke timur" aria-label="Geser ke timur">▶</button></div><button type="button" data-pan="down" title="Geser ke selatan" aria-label="Geser ke selatan">▼</button></div><div class="compass-label" id="compass-bearing">Utara · 0°</div></div></div>
+
+
+
+<!-- =========================================================
+     COORDINATE
+========================================================== -->
+
+<div
+    id="coordinate-box"
+    class="coordinate-box">
+
+    Lon: - | Lat: -
+
+</div>
+
+
+
+<!-- =========================================================
+     QGIS2WEB JAVASCRIPT
+========================================================== -->
+
+<script
+    src="resources/qgis2web_expressions.js">
+</script>
+
+
+<script
+    src="./resources/functions.js">
+</script>
+
+
+<script
+    src="./resources/ol.js">
+</script>
+
+
+<script
+    src="./resources/ol-layerswitcher.js">
+</script>
+
+
+<script
+    src="resources/photon-geocoder-autocomplete.min.js">
+</script>
+
+
+<script
+    src="resources/olms.js">
+</script>
+
+
+
+<!-- =========================================================
+     LAYERS
+========================================================== -->
+
+<script
+    src="layers/BatasAdministrasi_1.js">
+</script>
+
+
+<script
+    src="layers/JalurLRT_2.js">
+</script>
+
+
+<script
+    src="layers/JalurRel_3.js">
+</script>
+
+
+<script
+    src="layers/KRL_MRT_LRT_4.js">
+</script>
+
+
+<script
+    src="layers/Sekolah_5.js">
+</script>
+
+
+
+<!-- =========================================================
+     STYLES
+========================================================== -->
+
+<script
+    src="styles/BatasAdministrasi_1_style.js">
+</script>
+
+
+<script
+    src="styles/JalurLRT_2_style.js">
+</script>
+
+
+<script
+    src="styles/JalurRel_3_style.js">
+</script>
+
+
+<script
+    src="styles/KRL_MRT_LRT_4_style.js">
+</script>
+
+
+<script
+    src="styles/Sekolah_5_style.js">
+</script>
+
+
+
+<!-- =========================================================
+     QGIS2WEB LAYER CONFIGURATION
+========================================================== -->
+
+<script
+
+    src="./layers/layers.js"
+
+    type="text/javascript">
+
+</script>
+
+
+
+<script
+    src="./resources/Autolinker.min.js">
+</script>
+
+
+
+<script
+    src="./resources/qgis2web.js">
+</script>
+
+
+
+<!-- =========================================================
+     CUSTOM JAVASCRIPT
+========================================================== -->
+
+<script>
+
+
+    /* =========================================================
+       SCALE BAR
+    ========================================================== */
+
+    try {
+    var scaleLineControl =
+
+        new ol.control.ScaleLine({
+
+            units: 'metric',
+
+            bar: false,
+
+            text: false,
+
+            minWidth: 120
+
+        });
+
+
+    map.addControl(
+
+        scaleLineControl
+
+    );
+    } catch (error) { console.warn("Scale bar belum tersedia:", error); }
+
+
+
+    /* =========================================================
+       SIMPAN POSISI AWAL MAP
+    ========================================================== */
+
+    var initialCenter =
+
+        map
+        .getView()
+        .getCenter()
+        .slice();
+
+
+
+    var initialZoom =
+
+        map
+        .getView()
+        .getZoom();
+
+
+
+    /* =========================================================
+       ZOOM IN
+    ========================================================== */
+
+    function zoomInMap() {
+
+        var view =
+
+            map.getView();
+
+
+        view.animate({
+
+            zoom:
+
+                view.getZoom() + 1,
+
+            duration:
+
+                350
+
+        });
+
+    }
+
+
+
+    /* =========================================================
+       ZOOM OUT
+    ========================================================== */
+
+    function zoomOutMap() {
+
+        var view =
+
+            map.getView();
+
+
+        view.animate({
+
+            zoom:
+
+                view.getZoom() - 1,
+
+            duration:
+
+                350
+
+        });
+
+    }
+
+
+
+    /* =========================================================
+       RESET MAP VIEW
+    ========================================================== */
+
+    function resetMapView() {
+
+        map
+        .getView()
+        .animate({
+
+            center:
+
+                initialCenter,
+
+            zoom:
+
+                initialZoom,
+
+            duration:
+
+                650
+
+        });
+
+    }
+
+
+
+    /* =========================================================
+       FULLSCREEN
+    ========================================================== */
+
+    function toggleFullscreen() {
+
+
+        if (
+
+            !document.fullscreenElement
+
+        ) {
+
+
+            document
+            .documentElement
+            .requestFullscreen()
+            .catch(
+
+                function(error) {
+
+                    console.log(
+
+                        "Fullscreen tidak tersedia:",
+
+                        error
+
+                    );
+
+                }
+
+            );
+
+        }
+
+
+        else {
+
+            document.exitFullscreen();
+
+        }
+
+    }
+
+
+
+    /* =========================================================
+       INFO PANEL
+    ========================================================== */
+
+    function toggleInfoPanel() {
+
+        var panel =
+
+            document
+            .getElementById(
+                "info-panel"
+            );
+
+
+        panel
+        .classList
+        .toggle(
+            "hidden"
+        );
+
+    }
+
+
+
+    /* =========================================================
+       SOURCE DATA PANEL
+    ========================================================== */
+
+    function toggleSource() {
+
+
+        var content =
+
+            document
+            .getElementById(
+                "source-content"
+            );
+
+
+        var arrow =
+
+            document
+            .getElementById(
+                "source-arrow"
+            );
+
+
+        content
+        .classList
+        .toggle(
+            "closed"
+        );
+
+
+
+        if (
+
+            content
+            .classList
+            .contains(
+                "closed"
+            )
+
+        ) {
+
+            arrow.className =
+
+                "fas fa-chevron-up";
+
+        }
+
+
+        else {
+
+            arrow.className =
+
+                "fas fa-chevron-down";
+
+        }
+
+    }
+
+
+
+    /* =========================================================
+       COORDINATE DISPLAY
+    ========================================================== */
+
+    map.on(
+
+        "pointermove",
+
+        function(event) {
+
+
+            var coordinate =
+
+                ol.proj.toLonLat(
+
+                    event.coordinate
+
+                );
+
+
+
+            var lon =
+
+                coordinate[0]
+                .toFixed(6);
+
+
+
+            var lat =
+
+                coordinate[1]
+                .toFixed(6);
+
+
+
+            document
+            .getElementById(
+                "coordinate-box"
+            )
+            .innerHTML =
+
+                "Lon: " +
+
+                lon +
+
+                " | Lat: " +
+
+                lat;
+
+        }
+
+    );
+
+
+
+    /* =========================================================
+       POINTER CURSOR PADA FEATURE
+    ========================================================== */
+
+    map.on(
+
+        "pointermove",
+
+        function(event) {
+
+
+            if (
+
+                event.dragging
+
+            ) {
+
+                return;
+
+            }
+
+
+
+            var pixel =
+
+                map.getEventPixel(
+
+                    event.originalEvent
+
+                );
+
+
+
+            var hit =
+
+                map.hasFeatureAtPixel(
+
+                    pixel
+
+                );
+
+
+
+            map
+            .getTargetElement()
+            .style
+            .cursor =
+
+                hit
+
+                ? "pointer"
+
+                : "";
+
+        }
+
+    );
+
+
+
+    // Loading screen ditangani secara independen di bagian head.
+
+
+</script>
+
+
+
+
+<!-- WIDGET TAMBAHAN -->
+<script>
+/* =========================================================
+   18. LOGIKA WIDGET TAMBAHAN (OpenLayers / QGIS2Web)
+   ========================================================= */
+(function () {
+    'use strict';
+    var $ = function (id) { return document.getElementById(id); };
+    var panel = $('wg-panel'), active = '', stationList = [];
+    var toolbarButtons = document.querySelectorAll('[data-wg-open]');
+    var baseButtons = document.querySelectorAll('[data-wg-base]');
+    var title = {search:'Pencarian lokasi',basemap:'Pilih peta dasar',buffer:'Analisis jangkauan stasiun',stats:'Statistik data spasial',nearest:'Stasiun terdekat dari sekolah',coverage:'Cakupan akses rel'};
+    function status(id, message) { $(id).textContent = message; }
+    function openPanel(name) {
+        active = name || '';
+        panel.hidden = !active;
+        $('pro-layers').hidden = !!active;
+        $('pro-layer-toggle').setAttribute('aria-expanded',String(!active));
+        Object.keys(title).forEach(function (key) { $('wg-'+key).hidden = key !== active; });
+        toolbarButtons.forEach(function (b) { b.setAttribute('aria-expanded', String(b.dataset.wgOpen === active)); });
+        if (active) $('wg-title').textContent = title[active];
+        if (active === 'search') $('wg-query').focus();
+        if (active === 'buffer') refreshStations();
+        if (active === 'nearest') refreshSchools();
+        document.querySelector('.atlas-scroll').scrollTop=0;
+    }
+    toolbarButtons.forEach(function (b) { b.addEventListener('click', function () { openPanel(b.dataset.wgOpen); }); });
+    $('wg-close').addEventListener('click', function () { openPanel(''); });
+    $('pro-layer-toggle').addEventListener('click',function(){openPanel('');});
+    if (typeof map === 'undefined' || !map || typeof map.getView !== 'function' || typeof ol === 'undefined') {
+        ['wg-search-status','wg-base-status','wg-buffer-status'].forEach(function (id) { status(id,'Peta tidak termuat. Periksa folder resources, layers, dan styles.'); });
+        return;
+    }
+    // Temukan layer asli, termasuk apabila berada dalam group layer.
+    function walk(collection, output) {
+        collection.getArray().forEach(function (l) {
+            if (typeof l.getLayers === 'function') walk(l.getLayers(),output);
+            else output.push({layer:l,collection:collection});
+        });
+        return output;
+    }
+    function norm(s) { return String(s == null ? '' : s).toLowerCase().replace(/[^a-z0-9]/g,''); }
+    function findLayer(test) {
+        var entries = walk(map.getLayers(),[]);
+        for (var i=0;i<entries.length;i++) {
+            var l=entries[i].layer;
+            if (test(norm(l.get('title') || l.get('name') || ''))) return entries[i];
+        }
+        return null;
+    }
+    var schoolLayer = typeof lyr_Sekolah_5 !== 'undefined' ? lyr_Sekolah_5 : (findLayer(function(n){return n.indexOf('sekolah')!==-1;}) || {}).layer;
+    var stationLayer = typeof lyr_KRL_MRT_LRT_4 !== 'undefined' ? lyr_KRL_MRT_LRT_4 : (findLayer(function(n){return n.indexOf('krlmrtlrt')!==-1;}) || {}).layer;
+    function features(layer) {
+        if (!layer || !layer.getSource) return [];
+        var source=layer.getSource();
+        if (!source) return [];
+        // Unwrap cluster source if the export enables clustering.
+        if (source.getSource && source.getSource() && source.getSource().getFeatures) source=source.getSource();
+        return source.getFeatures ? source.getFeatures().filter(function(f){return !!f.getGeometry();}) : [];
+    }
+    function fields(f) {
+        var p=f.getProperties();
+        return Object.keys(p).filter(function(k){return k!==f.getGeometryName() && (typeof p[k]==='string'||typeof p[k]==='number') && String(p[k]).trim()!=='';}).map(function(k){return {key:k,value:String(p[k]).trim()};});
+    }
+    function featureName(f,kind,index) {
+        var keys=kind==='school'?['name','nama','official_n','short_name','alt_name']:['NAMOBJ'];
+        for(var i=0;i<keys.length;i++) {
+            var v=f.get(keys[i]); if(v!=null && String(v).trim()) return String(v).trim();
+        }
+        return kind==='school'?'Sekolah tanpa nama (OSM '+(f.get('osm_id')||index+1)+')':'Stasiun #'+(index+1);
+    }
+    function searchFields(f,kind) {
+        var keys=kind==='school'?['name','nama','official_n','short_name','alt_name','addr_full','addr_stree','school_typ']:['NAMOBJ','REMARK'];
+        return fields(f).filter(function(p){return keys.indexOf(p.key)!==-1;});
+    }
+    function item(f,kind,i) { return {feature:f,kind:kind,name:featureName(f,kind,i),layer:kind==='school'?schoolLayer:stationLayer}; }
+    function allItems(kind) { return features(kind==='school'?schoolLayer:stationLayer).map(function(f,i){return item(f,kind,i);}); }
+    function buttonResult(container, name, detail, callback) {
+        var button=document.createElement('button'); button.type='button'; button.textContent=name;
+        if(detail) { var small=document.createElement('small'); small.textContent=detail; button.appendChild(small); }
+        button.addEventListener('click',callback); container.appendChild(button);
+    }
+    function vectorOverlay(style,z) {
+        var source=new ol.source.Vector();
+        var layer=new ol.layer.Vector({source:source,style:style});
+        layer.set('interactive',false); layer.set('displayInLayerSwitcher',false); layer.setZIndex(z); map.addLayer(layer);
+        return source;
+    }
+    function overlayStyle(stroke,fill,radius) {
+        return new ol.style.Style({stroke:new ol.style.Stroke({color:stroke,width:3}),fill:new ol.style.Fill({color:fill}),image:new ol.style.Circle({radius:radius,fill:new ol.style.Fill({color:fill}),stroke:new ol.style.Stroke({color:stroke,width:3})})});
+    }
+    var searchSource=vectorOverlay(overlayStyle('#0077b6','rgba(0,180,216,.30)',9),1003);
+    var bufferSource=vectorOverlay(overlayStyle('#1684d0','rgba(22,132,208,.16)',7),1001);
+    var matchesSource=vectorOverlay(overlayStyle('#9a5800','rgba(255,195,38,.65)',7),1002);
+    function copyGeometry(source, geometry) { source.addFeature(new ol.Feature({geometry:geometry.clone()})); }
+    function focus(item) {
+        var g=item.feature.getGeometry();
+        if(item.layer) item.layer.setVisible(true);
+        searchSource.clear(); copyGeometry(searchSource,g);
+        map.getView().fit(g.getExtent(),{size:map.getSize(),padding:[65,65,65,65],maxZoom:17,duration:500});
+    }
+    function search() {
+        var q=$('wg-query').value.trim().toLowerCase(), type=$('wg-search-type').value, out=$('wg-search-results');
+        out.textContent='';
+        if(!q) { status('wg-search-status','Masukkan nama atau kata kunci.'); return; }
+        var items=[];
+        if(type!=='station') items=items.concat(allItems('school'));
+        if(type!=='school') items=items.concat(allItems('station'));
+        if(!items.length) { status('wg-search-status','Data sekolah/stasiun belum tersedia. Periksa layer asli.'); return; }
+        var hits=items.map(function(it){
+            var n=it.name.toLowerCase();
+            var matching=searchFields(it.feature,it.kind).find(function(p){return p.value.toLowerCase().indexOf(q)!==-1;});
+            var score=n===q?3:n.indexOf(q)!==-1?2:matching?1:0;
+            return {it:it,score:score,matched:matching};
+        }).filter(function(h){return h.score>0;}).sort(function(a,b){return b.score-a.score || a.it.name.localeCompare(b.it.name,'id');});
+        status('wg-search-status',hits.length ? hits.length+' hasil ditemukan'+(hits.length>50?' (50 ditampilkan)':'')+'. Klik hasil untuk menuju lokasi.' : 'Tidak ada hasil. Coba kata kunci lain.');
+        hits.slice(0,50).forEach(function(h){
+            var desc=h.it.kind==='school'?'Sekolah':(h.it.feature.get('REMARK')||'Stasiun');
+            if(h.score===1 && h.matched) desc+=' · '+h.matched.value;
+            buttonResult(out,h.it.name,desc,function(){focus(h.it);});
+        });
+    }
+    $('wg-search-go').addEventListener('click',search);
+    $('wg-query').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();search();}});
+    $('wg-search-type').addEventListener('change',function(){if($('wg-query').value.trim()) search();});
+    $('wg-search-clear').addEventListener('click',function(){searchSource.clear();});
+
+    // Basemap: gunakan layer Gray asli dan sisipkan peta dasar baru di bawah layer tematik.
+    var gray = findLayer(function(n){return n.indexOf('gray')!==-1||n.indexOf('grey')!==-1;});
+    if(!gray && typeof lyr_ESRIGraylight_0 !== 'undefined') {
+        gray=walk(map.getLayers(),[]).find(function(e){return e.layer===lyr_ESRIGraylight_0;});
+    }
+    var bases={}, baseChanging=false;
+    function updateBaseButtons() {
+        var current=Object.keys(bases).filter(function(k){return bases[k].getVisible();});
+        baseButtons.forEach(function(b){b.setAttribute('aria-pressed',String(current.indexOf(b.dataset.wgBase)!==-1));});
+        var names={gray:'ESRI Gray (light)',osm:'OpenStreetMap',sat:'Esri World Imagery'};
+        status('wg-base-status',current.length?'Aktif: '+current.map(function(k){return names[k];}).join(', '):'Tidak ada basemap aktif. Pilih salah satu.');
+    }
+    function chooseBase(key) {
+        if(!bases[key]) { status('wg-base-status','Basemap Gray asli tidak ditemukan; periksa layers/layers.js.'); return; }
+        baseChanging=true;
+        Object.keys(bases).forEach(function(k){bases[k].setVisible(k===key);});
+        baseChanging=false; updateBaseButtons();
+    }
+    if(gray) {
+        bases.gray=gray.layer; if(bases.gray.getSource().setAttributions) bases.gray.getSource().setAttributions('Tiles © Esri');
+        bases.osm=new ol.layer.Tile({visible:false,source:new ol.source.OSM()});
+        bases.sat=new ol.layer.Tile({visible:false,source:new ol.source.XYZ({url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',maxZoom:19,attributions:'Tiles © Esri, Maxar, Earthstar Geographics, and the GIS User Community'})});
+        var position=gray.collection.getArray().indexOf(gray.layer);
+        ['osm','sat'].forEach(function(k,i){
+            bases[k].set('displayInLayerSwitcher',false);
+            bases[k].set('interactive',false);
+            if(gray.layer.getZIndex()!=null) bases[k].setZIndex(gray.layer.getZIndex());
+            gray.collection.insertAt(position+i+1,bases[k]);
+        });
+        Object.keys(bases).forEach(function(k){bases[k].on('change:visible',function(){if(baseChanging)return; if(bases[k].getVisible()) chooseBase(k); else updateBaseButtons();});});
+        // Attribution control may already exist in the original map.
+        var hasAttribution=map.getControls().getArray().some(function(c){return c instanceof ol.control.Attribution;});
+        if(!hasAttribution) map.addControl(new ol.control.Attribution({collapsible:true}));
+        updateBaseButtons();
+    } else status('wg-base-status','Basemap Gray asli tidak ditemukan.');
+    baseButtons.forEach(function(b){b.addEventListener('click',function(){chooseBase(b.dataset.wgBase);});});
+
+    // Buffer geodesik: radius dalam meter di permukaan bumi, bukan meter proyeksi.
+    var R=6371008.8, rad=Math.PI/180, projection=map.getView().getProjection();
+    function lonlat(c){return ol.proj.toLonLat(c,projection);}
+    function stationCenter(f) {
+        var g=f.getGeometry();
+        if(g.getType()==='Point') return g.getCoordinates();
+        if(g.getType()==='MultiPoint') return g.getCoordinates()[0];
+        if(g.getInteriorPoint) return g.getInteriorPoint().getCoordinates().slice(0,2);
+        var e=g.getExtent(); return [(e[0]+e[2])/2,(e[1]+e[3])/2];
+    }
+    function distance(a,b) {
+        var dlat=(b[1]-a[1])*rad, dlon=(b[0]-a[0])*rad;
+        var h=Math.sin(dlat/2)**2+Math.cos(a[1]*rad)*Math.cos(b[1]*rad)*Math.sin(dlon/2)**2;
+        return 2*R*Math.asin(Math.sqrt(Math.max(0,Math.min(1,h))));
+    }
+    function circle(center,meters) {
+        var c=lonlat(center), lat=c[1]*rad, lon=c[0]*rad, d=meters/R, ring=[];
+        for(var i=0;i<120;i++) {
+            var b=i*2*Math.PI/120;
+            var lat2=Math.asin(Math.sin(lat)*Math.cos(d)+Math.cos(lat)*Math.sin(d)*Math.cos(b));
+            var lon2=lon+Math.atan2(Math.sin(b)*Math.sin(d)*Math.cos(lat),Math.cos(d)-Math.sin(lat)*Math.sin(lat2));
+            ring.push(ol.proj.fromLonLat([lon2/rad,lat2/rad],projection));
+        }
+        ring.push(ring[0].slice()); return new ol.geom.Polygon([ring]);
+    }
+    function refreshStations(selected) {
+        var select=$('wg-station');
+        var old=selected || (select.value!=='' && stationList[Number(select.value)] ? stationList[Number(select.value)].feature : null);
+        stationList=allItems('station').sort(function(a,b){return a.name.localeCompare(b.name,'id');});
+        select.textContent=''; var first=document.createElement('option'); first.value=''; first.textContent='Pilih stasiun...'; select.appendChild(first);
+        stationList.forEach(function(it,i){var o=document.createElement('option'); o.value=String(i); o.textContent=it.name+' — '+(it.feature.get('REMARK')||'Stasiun'); select.appendChild(o); if(it.feature===old) select.value=String(i);});
+        if(!stationList.length) status('wg-buffer-status','Layer stasiun tidak ditemukan atau belum termuat.');
+    }
+    var bufferRows=[], nearestRows=[], schoolOptions=[];
+    function clearBuffer() {
+        bufferRows=[]; $('atlas-buffer-csv').disabled=true;
+        bufferSource.clear(); matchesSource.clear(); $('wg-buffer-results').textContent=''; status('wg-buffer-status','Belum ada analisis.');
+    }
+    function analyzeBuffer() {
+        var idx=$('wg-station').value;
+        if(idx==='' || !stationList[Number(idx)]) {status('wg-buffer-status','Pilih satu stasiun terlebih dahulu.');return;}
+        var st=stationList[Number(idx)], schools=allItems('school'), meters=Number($('wg-radius').value);
+        if(!schools.length){status('wg-buffer-status','Layer sekolah tidak ditemukan atau belum termuat.');return;}
+        clearBuffer(); clearNearest(); clearCoverage(); searchSource.clear();
+        if(stationLayer) stationLayer.setVisible(true); if(schoolLayer) schoolLayer.setVisible(true);
+        var center=stationCenter(st.feature), c=lonlat(center), polygon=circle(center,meters), hits=[];
+        bufferSource.addFeature(new ol.Feature({geometry:polygon}));
+        bufferSource.addFeature(new ol.Feature({geometry:new ol.geom.Point(center)}));
+        schools.forEach(function(it){
+            var g=it.feature.getGeometry();
+            // Bila pusat berada di polygon sekolah, jarak ke area sekolah adalah nol.
+            var closest=g.intersectsCoordinate(center)?center:g.getClosestPoint(center);
+            var d=distance(c,lonlat(closest));
+            if(Number.isFinite(d) && d<=meters) {hits.push({it:it,d:d});copyGeometry(matchesSource,g);}
+        });
+        hits.sort(function(a,b){return a.d-b.d;});
+        bufferRows=hits.map(function(h){return [st.name,meters,h.it.name,Math.round(h.d)];}); $('atlas-buffer-csv').disabled=!bufferRows.length;
+        status('wg-buffer-status',st.name+' · '+meters+' m — '+hits.length+' dari '+schools.length+' fitur sekolah dalam/bersinggungan dengan radius.'+(hits.length>100?' (100 hasil terdekat ditampilkan.)':''));
+        hits.slice(0,100).forEach(function(h){buttonResult($('wg-buffer-results'),h.it.name,Math.round(h.d)+' m (jarak ke geometri sekolah)',function(){focus(h.it);});});
+        map.getView().fit(polygon.getExtent(),{size:map.getSize(),padding:[55,55,55,55],maxZoom:17,duration:500});
+    }
+
+    function downloadCSV(name,header,rows){
+        function cell(v){var x=String(v==null?'':v);if(/^[=+@\-\t\r]/.test(x))x="'"+x;return '"'+x.replace(/"/g,'""')+'"';}
+        var csv='\ufeff'+[header].concat(rows).map(function(r){return r.map(cell).join(',');}).join('\r\n');
+        var url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));var a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},1000);
+    }
+    $('atlas-buffer-csv').onclick=function(){downloadCSV('buffer-sekolah.csv',['Stasiun','Radius (m)','Fitur sekolah','Jarak lurus (m)'],bufferRows);};
+    var nearSource=vectorOverlay(overlayStyle('#6746a8','rgba(103,70,168,.22)',8),1004);
+    function refreshSchools(){
+        var sel=$('atlas-school'), old=sel.value, q=$('atlas-school-filter').value.trim().toLowerCase();
+        schoolOptions=allItems('school').sort(function(a,b){return a.name.localeCompare(b.name,'id');});
+        sel.textContent='';var first=document.createElement('option');first.value='';first.textContent='Pilih sekolah...';sel.append(first);
+        schoolOptions.forEach(function(it,i){if(q&&!it.name.toLowerCase().includes(q))return;var o=document.createElement('option');o.value=String(i);o.textContent=it.name;sel.append(o);});
+        if(Array.from(sel.options).some(function(o){return o.value===old;}))sel.value=old;
+    }
+    function clearNearest(){nearSource.clear();nearestRows=[];$('atlas-nearest-csv').disabled=true;$('atlas-nearest-results').textContent='';status('atlas-nearest-status','Belum ada analisis.');}
+    function nearest(){
+        var val=$('atlas-school').value;if(val===''||!schoolOptions[Number(val)]){status('atlas-nearest-status','Pilih fitur sekolah terlebih dahulu.');return;}
+        clearNearest();clearBuffer();clearCoverage();searchSource.clear();var school=schoolOptions[Number(val)], g=school.feature.getGeometry();
+        var hits=allItems('station').map(function(st){var center=stationCenter(st.feature);var point=g.intersectsCoordinate(center)?center:g.getClosestPoint(center);return {st:st,center:center,point:point,d:distance(lonlat(center),lonlat(point))};}).filter(function(h){return Number.isFinite(h.d);}).sort(function(a,b){return a.d-b.d;});
+        if(!hits.length){status('atlas-nearest-status','Data stasiun tidak tersedia.');return;}
+        if(schoolLayer)schoolLayer.setVisible(true);if(stationLayer)stationLayer.setVisible(true);
+        nearestRows=hits.map(function(h,i){return [school.name,i+1,h.st.name,h.st.feature.get('REMARK')||'',Math.round(h.d)];});$('atlas-nearest-csv').disabled=false;
+        function show(h){nearSource.clear();copyGeometry(nearSource,g);copyGeometry(nearSource,h.st.feature.getGeometry());nearSource.addFeature(new ol.Feature({geometry:new ol.geom.LineString([h.point,h.center])}));var extent=nearSource.getExtent();map.getView().fit(extent,{size:map.getSize(),padding:[65,65,65,65],maxZoom:17,duration:400});}
+        status('atlas-nearest-status','Stasiun terdekat: '+hits[0].st.name+' · '+Math.round(hits[0].d)+' m. Lima hasil terdekat ditampilkan; CSV berisi seluruh stasiun.');
+        hits.slice(0,5).forEach(function(h,i){buttonResult($('atlas-nearest-results'),(i+1)+'. '+h.st.name,Math.round(h.d)+' m · '+(h.st.feature.get('REMARK')||'Stasiun'),function(){show(h);});});show(hits[0]);
+    }
+    $('atlas-school-filter').oninput=function(){refreshSchools();clearNearest();};$('atlas-school').onchange=clearNearest;$('atlas-nearest-go').onclick=nearest;$('atlas-nearest-clear').onclick=clearNearest;
+    $('atlas-nearest-csv').onclick=function(){downloadCSV('stasiun-terdekat.csv',['Fitur sekolah','Peringkat','Stasiun','Jenis','Jarak lurus (m)'],nearestRows);};
+
+
+    // Cakupan gabungan: satu baris per fitur sekolah, tanpa duplikasi antar stasiun.
+    var covSource=vectorOverlay(overlayStyle('#007f88','rgba(0,169,166,.54)',7),1002);
+    var covRadiusSource=vectorOverlay(overlayStyle('#547cbb','rgba(84,124,187,.08)',5),1001);
+    var covRows=[];
+    function clearCoverage(){covSource.clear();covRadiusSource.clear();covRows=[];$('connect-csv').disabled=true;$('connect-viz').hidden=true;status('connect-result','Belum ada analisis.');}
+    function coverage(){
+        clearCoverage();clearBuffer();clearNearest();searchSource.clear();
+        var m=Number($('connect-radius').value),type=$('connect-mode').value;
+        var st=allItems('station').filter(function(it){var remark=String(it.feature.get('REMARK')||'').toUpperCase();return type==='all'||remark.includes(type)||(type==='KRL'&&remark.includes('KERETA API')); }).map(function(it){var c=stationCenter(it.feature);return {it:it,c:c,ll:lonlat(c)};});
+        var schools=allItems('school');if(!st.length||!schools.length){status('connect-result','Data untuk pilihan ini tidak tersedia.');return;}
+        schoolLayer.setVisible(true);stationLayer.setVisible(true);
+        st.forEach(function(h){copyGeometry(covRadiusSource,circle(h.c,m));});var n=0;
+        schools.forEach(function(it){var g=it.feature.getGeometry(),best=null;st.forEach(function(h){var cp=g.intersectsCoordinate(h.c)?h.c:g.getClosestPoint(h.c);var d=distance(h.ll,lonlat(cp));if(Number.isFinite(d)&&(!best||d<best.d))best={name:h.it.name,d:d};});var yes=best&&best.d<=m;if(yes){n++;copyGeometry(covSource,g);}covRows.push([it.name,it.feature.get('osm_id')||'',type,m,best?best.name:'',best?Math.round(best.d):'',yes?'Dalam radius':'Di luar radius']);});
+        var pct=n/schools.length*100; $('connect-pct').textContent=pct.toFixed(1).replace('.',',')+'%';$('connect-bar').style.width=pct+'%';$('connect-in').textContent=n;$('connect-out').textContent=schools.length-n;$('connect-viz').hidden=false;$('connect-csv').disabled=false;status('connect-result',n+' dari '+schools.length+' fitur sekolah terjangkau radius '+m+' m dari '+st.length+' stasiun. Area terjangkau disorot toska.');
+        var extent=ol.extent.createEmpty();ol.extent.extend(extent,schoolLayer.getSource().getExtent());ol.extent.extend(extent,covRadiusSource.getExtent());map.getView().fit(extent,{size:map.getSize(),padding:[50,50,50,50],duration:450});
+    }
+    $('connect-run').onclick=coverage;$('connect-clear').onclick=clearCoverage;$('connect-radius').onchange=clearCoverage;$('connect-mode').onchange=clearCoverage;
+    $('connect-csv').onclick=function(){downloadCSV('cakupan-akses-rel.csv',['Fitur sekolah','OSM ID','Jenis transportasi','Radius (m)','Stasiun terdekat','Jarak lurus (m)','Status'],covRows);};
+
+    $('wg-buffer-go').addEventListener('click',analyzeBuffer);
+    $('wg-buffer-clear').addEventListener('click',function(){clearBuffer();searchSource.clear();});
+    $('wg-station').addEventListener('change',clearBuffer);
+    $('wg-radius').addEventListener('change',clearBuffer);
+    map.on('singleclick',function(e){
+        if(active!=='buffer' || !stationLayer)return;
+        map.forEachFeatureAtPixel(e.pixel,function(f,l){
+            if(l!==stationLayer)return;
+            var cluster=f.get('features');
+            if(Array.isArray(cluster)) {if(cluster.length!==1){status('wg-buffer-status','Perbesar peta untuk memilih satu stasiun.');return true;} f=cluster[0];}
+            refreshStations(f); clearBuffer();
+            status('wg-buffer-status','Stasiun dipilih. Tentukan radius lalu klik Analisis buffer.'); return true;
+        },{hitTolerance:6,layerFilter:function(l){return l===stationLayer;}});
+    });
+})();
+</script>
+
+
+<script>
+(function(){
+"use strict";
+if(typeof map==="undefined" || !map || typeof ol==="undefined")return;
+const $=id=>document.getElementById(id);
+const layers=[lyr_BatasAdministrasi_1,lyr_JalurLRT_2,lyr_JalurRel_3,lyr_KRL_MRT_LRT_4,lyr_Sekolah_5];
+const labels=["Batas administrasi","Jalur LRT (data asli)","Jalur rel KRL / MRT","Stasiun KRL, MRT & LRT","Sekolah (poligon)"];
+// Transit mini pins: same artwork for map and legend, no external assets.
+const transitTypes=[
+ {key:'KRL',remark:'Perhentian/Halte Kereta Api',color:'#12805f'},
+ {key:'LRT',remark:'Stasiun LRT',color:'#6449b4'},
+ {key:'MRT',remark:'Stasiun MRT',color:'#b77908'}
+];
+function transitPin(t){
+ const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="64" viewBox="0 0 24 32"><path d="M12 1.25C5.9 1.25 1.25 5.9 1.25 12c0 7.2 7.4 15.9 10.75 19 3.35-3.1 10.75-11.8 10.75-19C22.75 5.9 18.1 1.25 12 1.25Z" fill="${t.color}" stroke="#26384b" stroke-opacity=".25" stroke-width="2.3" stroke-linejoin="round"/><path d="M12 1.25C5.9 1.25 1.25 5.9 1.25 12c0 7.2 7.4 15.9 10.75 19 3.35-3.1 10.75-11.8 10.75-19C22.75 5.9 18.1 1.25 12 1.25Z" fill="${t.color}" stroke="white" stroke-width="1.3" stroke-linejoin="round"/><g fill="white"><rect x="6.8" y="5.5" width="10.4" height="12.7" rx="2.4"/><path d="M9 17.6h6l2.5 3.2h-2.3L12 18.9l-3.2 1.9H6.5z"/></g><g fill="${t.color}"><rect x="8.2" y="7" width="7.6" height="4.8" rx=".9"/><circle cx="9.1" cy="15.2" r="1"/><circle cx="14.9" cy="15.2" r="1"/></g>${t.key==='KRL'?'<path d="M10 5.5l2-2 2 2" stroke="white" stroke-width=".9" fill="none"/>':''}</svg>`;
+ return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+}
+const transitStyles=new Map();
+function miniTransitStyle(feature,resolution){
+ const t=transitTypes.find(x=>x.remark===feature.get('REMARK'))||{key:'other',color:'#526780'};
+ const zoom=map.getView().getZoomForResolution(resolution);
+ // Keep symbols compact at overview scale; slightly enlarge on close zoom.
+ const scale=zoom<13?.36:zoom<15?.43:.50;
+ const key=t.key+':'+scale;
+ if(!transitStyles.has(key))transitStyles.set(key,new ol.style.Style({image:new ol.style.Icon({src:transitPin(t),imgSize:[48,64],anchor:[.5,31/32],scale:scale})}));
+ return transitStyles.get(key);
+}
+lyr_KRL_MRT_LRT_4.setStyle(miniTransitStyle);
+const transitLegend=transitTypes.map(t=>`<div class="transit-legend-row"><img src="${transitPin(t)}" alt=""><span>Stasiun ${t.key}</span><small>${lyr_KRL_MRT_LRT_4.getSource().getFeatures().filter(f=>f.get('REMARK')===t.remark).length}</small></div>`).join('');
+const legends=[
+'<img src="styles/legend/BatasAdministrasi_1.png" alt=""> Batas wilayah',
+'<img src="styles/legend/JalurLRT_2.png" alt=""> Jalur LRT',
+'<img src="styles/legend/JalurRel_3_0.png" alt=""> Jalur MRT<br><img src="styles/legend/JalurRel_3_1.png" alt=""> Jalur KRL<br><img src="styles/legend/JalurRel_3_2.png" alt=""> Jalur KRL<br><img src="styles/legend/JalurRel_3_3.png" alt=""> Jalur KRL',
+transitLegend,
+'<img src="styles/legend/Sekolah_5.png" alt=""> Area sekolah'];
+let order=[4,3,2,1,0];
+const count=l=>l.getSource().getFeatures().length;
+$("k-school").textContent=count(layers[4]);$("k-station").textContent=count(layers[3]);$("k-rail").textContent=count(layers[1])+count(layers[2]);
+function renderLayers(){
+ const list=$("pro-layer-list");list.textContent="";
+ order.forEach((idx,pos)=>{
+  const layer=layers[idx];layer.setZIndex(20+order.length-pos);
+  const card=document.createElement("div");card.className="pro-layer-card";
+  card.innerHTML='<div class="pro-layer-row"><label><input type="checkbox"><span></span></label><button type="button" title="Naikkan layer" aria-label="Naikkan layer">▲</button><button type="button" title="Turunkan layer" aria-label="Turunkan layer">▼</button></div><div class="pro-legend"></div><div class="pro-opacity"><label>Opasitas</label><input type="range" min="0" max="100" aria-label="Opasitas layer"><span></span></div>';
+  const check=card.querySelector('input[type=checkbox]'),buttons=card.querySelectorAll("button"),range=card.querySelector('input[type=range]'),val=card.querySelector(".pro-opacity span");
+  card.querySelector(".pro-layer-row label span").textContent=labels[idx];
+  card.querySelector(".pro-legend").innerHTML=legends[idx];
+  check.checked=layer.getVisible();check.onchange=()=>layer.setVisible(check.checked);
+  range.value=Math.round(layer.getOpacity()*100);val.textContent=range.value+"%";
+  range.oninput=()=>{layer.setOpacity(Number(range.value)/100);val.textContent=range.value+"%";};
+  buttons[0].disabled=pos===0;buttons[1].disabled=pos===order.length-1;
+  function move(delta){const to=pos+delta;if(to<0||to>=order.length)return;[order[pos],order[to]]=[order[to],order[pos]];renderLayers();}
+  buttons[0].onclick=()=>move(-1);buttons[1].onclick=()=>move(1);
+  list.appendChild(card);
+ });
+}
+layers.forEach((layer,idx)=>layer.on("change:visible",()=>{const card=$("pro-layer-list").children[order.indexOf(idx)];if(card)card.querySelector('input[type=checkbox]').checked=layer.getVisible();}));
+renderLayers();
+
+    // Kompas interaktif dan pan arah
+    function formatBearing(deg){
+        var d=((deg%360)+360)%360;
+        var label='Utara';
+        if(d<22.5||d>=337.5)label='Utara';
+        else if(d<67.5)label='Timur Laut';
+        else if(d<112.5)label='Timur';
+        else if(d<157.5)label='Tenggara';
+        else if(d<202.5)label='Selatan';
+        else if(d<247.5)label='Barat Daya';
+        else if(d<292.5)label='Barat';
+        else label='Barat Laut';
+        return label+' · '+Math.round(d)+'°';
+    }
+    function updateCompass(){
+        var v=map.getView(); var rot=(v&&v.getRotation?v.getRotation():0)||0;
+        var deg=((rot*180/Math.PI)%360+360)%360;
+        var needle=$('compass-needle'), label=$('compass-bearing');
+        if(needle) needle.style.transform='translateX(-50%) rotate('+deg+'deg)';
+        if(label) label.textContent=formatBearing(deg);
+    }
+    function panByPixels(dx,dy){
+        var v=map.getView(), c=v.getCenter(); if(!c) return;
+        var px=map.getPixelFromCoordinate(c);
+        var target=map.getCoordinateFromPixel([px[0]+dx, px[1]+dy]);
+        v.animate({center:target,duration:250});
+    }
+    var compassReset=$('compass-reset');
+    if(compassReset){compassReset.onclick=function(){map.getView().animate({rotation:0,duration:300});};}
+    Array.prototype.forEach.call(document.querySelectorAll('[data-pan]'), function(btn){
+        btn.addEventListener('click', function(){
+            var dir=btn.getAttribute('data-pan');
+            if(dir==='up') panByPixels(0,-120);
+            if(dir==='down') panByPixels(0,120);
+            if(dir==='left') panByPixels(-120,0);
+            if(dir==='right') panByPixels(120,0);
+        });
+    });
+    map.getView().on('change:rotation', updateCompass);
+    updateCompass();
+
+function updateBase(){document.querySelectorAll("[data-pro-base]").forEach(b=>{let original=document.querySelector('[data-wg-base="'+b.dataset.proBase+'"]');const active=original&&original.getAttribute("aria-pressed")==="true";b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active));});}
+document.querySelectorAll("[data-pro-base]").forEach(b=>b.onclick=()=>{let target=document.querySelector('[data-wg-base="'+b.dataset.proBase+'"]');if(target)target.click();updateBase();});
+document.querySelectorAll("[data-wg-base]").forEach(b=>b.addEventListener("click",updateBase));
+const gray=document.querySelector('[data-wg-base="gray"]');if(gray)gray.click();updateBase();
+const stats=$("pro-stats");
+function stat(name,n,total){const row=document.createElement("div");row.className="pro-stat";const label=document.createElement("span");label.textContent=name;const value=document.createElement("b");value.textContent=n;row.append(label,value);stats.append(row);if(total){const bar=document.createElement("div");bar.className="pro-bar";const fill=document.createElement("i");fill.style.width=(100*n/total)+"%";bar.append(fill);stats.append(bar);}}
+stat("Fitur area sekolah",count(layers[4]));stat("Total titik stasiun",count(layers[3]));
+const stations=layers[3].getSource().getFeatures();const remarks={};stations.forEach(f=>{const key=f.get("REMARK")||"Tidak diketahui";remarks[key]=(remarks[key]||0)+1;});
+Object.keys(remarks).sort().forEach(k=>stat(k,remarks[k],stations.length));
+stat("Fitur jalur LRT (layer asli)",count(layers[1]));stat("Fitur jalur rel (layer asli)",count(layers[2]));stat("Fitur batas administrasi (garis)",count(layers[0]));
+$("pro-print").onclick=()=>{window.print();};
+window.addEventListener("resize",()=>map.updateSize());
+})();
+</script>
+
+<script>
+(function(){
+  const body=document.body,toggle=document.getElementById('atlas-toggle');
+  function setDrawer(open){body.classList.toggle('atlas-closed',!open);toggle.setAttribute('aria-expanded',String(open));if(typeof map!=='undefined')requestAnimationFrame(()=>map.updateSize());}
+  setDrawer(innerWidth>760);toggle.onclick=()=>setDrawer(body.classList.contains('atlas-closed'));
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&innerWidth<=760)setDrawer(false);});
+  const msg=document.getElementById('atlas-toast');let timer;
+  function toast(t){msg.textContent=t;msg.hidden=false;clearTimeout(timer);timer=setTimeout(()=>msg.hidden=true,4500);}
+  let locationSource;
+  document.getElementById('atlas-locate').onclick=()=>{
+    if(typeof map==='undefined'||!navigator.geolocation){toast('Geolokasi tidak tersedia.');return;}
+    toast('Meminta izin lokasi…');navigator.geolocation.getCurrentPosition(p=>{
+      if(!locationSource){locationSource=new ol.source.Vector();const l=new ol.layer.Vector({source:locationSource,style:new ol.style.Style({image:new ol.style.Circle({radius:9,fill:new ol.style.Fill({color:'#188267'}),stroke:new ol.style.Stroke({color:'white',width:3})})})});l.setZIndex(1100);l.set('interactive',false);map.addLayer(l);}
+      const c=ol.proj.fromLonLat([p.coords.longitude,p.coords.latitude],map.getView().getProjection());locationSource.clear();locationSource.addFeature(new ol.Feature(new ol.geom.Point(c)));map.getView().animate({center:c,zoom:15,duration:450});toast('Lokasi perangkat ditampilkan.');
+    },()=>toast('Lokasi tidak tersedia atau izin ditolak. Gunakan HTTPS dan izinkan lokasi.'),{timeout:10000});
+  };
+})();
+</script>
+<script>(function(){
+const $=id=>document.getElementById(id);function openTool(tool){const t=$('atlas-toggle');if(document.body.classList.contains('atlas-closed'))t.click();document.querySelector('.atlas-nav [data-wg-open="'+tool+'"]').click();}
+$('metro-explore').onclick=()=>openTool('coverage');$('metro-quick-search').onclick=()=>openTool('search');
+const baseControls=[...document.querySelectorAll('[data-metro-base]')];const originals=[...document.querySelectorAll('[data-wg-base]')];function sync(){baseControls.forEach(b=>{const src=originals.find(x=>x.dataset.wgBase===b.dataset.metroBase);b.setAttribute('aria-pressed',String(src?.getAttribute('aria-pressed')==='true'));});}baseControls.forEach(b=>b.onclick=()=>{originals.find(x=>x.dataset.wgBase===b.dataset.metroBase)?.click();sync()});originals.forEach(b=>b.addEventListener('click',sync));const observer=new MutationObserver(sync);originals.forEach(b=>observer.observe(b,{attributes:true,attributeFilter:['aria-pressed']}));sync();
+})();</script></body>
+
+</html>
